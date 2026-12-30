@@ -444,8 +444,7 @@ impl<O: Output> Controller<O> {
             self.library = Arc::new(self.catalog.library());
             for path in self.catalog.folder_paths() {
                 if let Ok(Some(task)) = self.catalog.add(&path) {
-                    self.watch(task.path.clone());
-                    let _ = self.scanner.send(task);
+                    self.start_scan(task);
                 }
             }
         }
@@ -1571,9 +1570,7 @@ impl<O: Output> Controller<O> {
         match self.catalog.add(path) {
             Ok(Some(task)) => {
                 self.emit_folders();
-                self.watch(task.path.clone());
-                // The channel only closes on shutdown.
-                let _ = self.scanner.send(task);
+                self.start_scan(task);
                 self.save_library();
             }
             Ok(None) => {}
@@ -1615,13 +1612,6 @@ impl<O: Output> Controller<O> {
                 self.published = None;
                 self.save_library();
                 self.measure();
-                // Watches of successfully scanned folders are refreshed: if the disk was removed
-                // and came back, the old one is dead.
-                for folder in self.catalog.folders().iter() {
-                    if folder.status == FolderStatus::Idle {
-                        self.watch(folder.path.clone());
-                    }
-                }
                 for path in std::mem::take(&mut self.stale) {
                     self.folder_changed(path);
                 }
@@ -1638,9 +1628,17 @@ impl<O: Output> Controller<O> {
         }
     }
 
-    fn watch(&self, path: PathBuf) {
-        if let Some(watcher) = &self.watcher {
-            let _ = watcher.send(WatchTask::Watch(path));
+    /// Watches the folder and scans it, in this order (`watcher.rs`). Never refresh a
+    /// watch after a scan: a change made during the refresh would be lost.
+    fn start_scan(&self, task: ScanTask) {
+        // The channels only close on shutdown.
+        match &self.watcher {
+            Some(watcher) => {
+                let _ = watcher.send(WatchTask::Scan(task));
+            }
+            None => {
+                let _ = self.scanner.send(task);
+            }
         }
     }
 
@@ -1658,8 +1656,7 @@ impl<O: Output> Controller<O> {
         match self.catalog.add(&path) {
             Ok(Some(task)) => {
                 self.emit_folders();
-                // The channel only closes on shutdown.
-                let _ = self.scanner.send(task);
+                self.start_scan(task);
             }
             // The running scan may have missed the change.
             Ok(None) => {

@@ -119,8 +119,9 @@ pub fn start(dirs: Option<Dirs>, notify: Notify) -> (Core, Receiver<Event>) {
 
     let (watches, watch_tasks) = channel();
     let (watch_own, watch_msgs) = (watches.clone(), msgs.clone());
+    let watch_scans = scans.clone();
     spawn("musiq-watcher", move || {
-        crate::watcher::run(watch_tasks, watch_own, watch_msgs);
+        crate::watcher::run(watch_tasks, watch_own, watch_msgs, watch_scans);
     });
 
     let output_msgs = msgs.clone();
