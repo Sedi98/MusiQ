@@ -6,8 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 - The interface is available in 21 languages. It follows the system's language; another one can be chosen in Settings.
+
+### Changed
+- Uses less memory after browsing: album covers are freed 30 seconds after they leave the screen.
 
 ### Fixed
 - Files added while a folder was being scanned, or just after, are no longer missed by folder watching.
