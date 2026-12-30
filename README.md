@@ -14,7 +14,7 @@ CPU.
 
 ![MusiQ](docs/screenshot.png)
 
-> Status: 0.2.0. Developed and tested on Windows. The test suite runs on all three systems in CI, but
+> Status: 0.3.0. Developed and tested on Windows. The test suite runs on all three systems in CI, but
 > the macOS app and the Linux packages have had little or no use on real desktops. Please report what
 > breaks.
 

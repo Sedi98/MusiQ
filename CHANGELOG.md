@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+- A Download page: paste the link of a song, check its title, artist and cover, and save it to your library. It uses yt-dlp, which MusiQ installs on request.
+
 ## [0.2.0]
 
 ### Added
