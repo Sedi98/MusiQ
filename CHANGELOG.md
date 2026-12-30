@@ -19,5 +19,6 @@ First release.
 - Synced and plain lyrics from `.lrc` files or tags.
 - Tag editing and moving files to the trash.
 - Sleep timer, output device selection, light and dark themes, keyboard shortcuts.
-- Media keys and OS media controls, single-instance "Open with".
+- Media keys and OS media controls.
+- A single running instance, with "Open with" on Windows and Linux.
 - Packages for Windows (x64), macOS (Intel, Apple silicon) and Linux (x64, ARM64).

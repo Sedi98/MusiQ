@@ -59,6 +59,10 @@ The Snap sees non-hidden files in your home folder. For external drives, connect
 sudo snap connect musiq:removable-media
 ```
 
+Inside either sandbox, "move to trash" puts files from your home folder into the app's own private
+trash (under `~/.var/app/` for Flatpak, `~/snap/musiq/` for Snap), so they do not show up in your
+desktop's trash. Use another package if that matters to you.
+
 ## Features
 
 - Plays MP3, FLAC, AAC, ALAC, Ogg Vorbis, Opus, WAV and AIFF.
