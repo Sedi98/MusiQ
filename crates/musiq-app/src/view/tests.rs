@@ -1373,7 +1373,7 @@ fn a_new_playlist_from_the_menu_takes_the_song_and_plays_nothing() {
 
 #[test]
 fn a_long_submenu_scrolls_to_the_last_playlist() {
-    let mut window = songs_with(30, (800.0, 500.0));
+    let mut window = songs_with(30, (1000.0, 500.0));
     open_submenu(&mut window, (400.0, 217.0));
     let input = &mut window.context.input;
     (input.pointer, input.scroll) = (Some(SUBMENU_WHEEL), 5000.0);
@@ -1417,8 +1417,8 @@ fn the_second_copy_in_a_playlist_is_the_one_removed() {
 
 const SUBMENU_ITEM: (f32, f32) = (480.0, 381.0);
 const SUBMENU_SECOND: (f32, f32) = (630.0, 417.0);
-const SUBMENU_WHEEL: (f32, f32) = (300.0, 300.0);
-const SUBMENU_BOTTOM: (f32, f32) = (300.0, 477.0);
+const SUBMENU_WHEEL: (f32, f32) = (700.0, 300.0);
+const SUBMENU_BOTTOM: (f32, f32) = (700.0, 477.0);
 const SECOND_PLAYLIST_ROW: (f32, f32) = (400.0, 253.0);
 
 /// The heart and "…" button of the first row.
