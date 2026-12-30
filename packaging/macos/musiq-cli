@@ -1,0 +1,4 @@
+#!/bin/sh
+# Terminal launcher installed to /usr/local/bin/musiq by the macOS installer.
+# Runs the binary directly: MusiQ takes files as arguments, not Finder open events.
+nohup /Applications/MusiQ.app/Contents/MacOS/musiq "$@" >/dev/null 2>&1 &

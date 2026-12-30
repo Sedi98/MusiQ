@@ -1,0 +1,15 @@
+[package]
+name = "bench-gpui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bench-common = { path = "../common" }
+musiq-core = { path = "../../crates/musiq-core" }
+gpui-kit = "=1.1.0"
+futures = "0.3"
+image = { version = "0.25", default-features = false }
+smallvec = "1"
+
+[workspace]

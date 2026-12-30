@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+# Test fixtures and assets: never convert line endings.
+*.bin binary
+*.flac binary
+*.m4a binary
+*.mp3 binary
+*.ogg binary
+*.opus binary
+*.png binary
+*.ico binary
+*.ttf binary

@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/musiq-core", "crates/musiq-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+license = "MIT"
+repository = "https://github.com/Sedi98/MusiQ"
+
+[workspace.dependencies]
+musiq-core = { path = "crates/musiq-core" }
+dirs = "6"
+# cpui is young and its API may change, so the version is pinned (TECH.md).
+cpui = { version = "=0.4.3", features = ["jpeg"] }
+# Single instance; same version as cpui.
+cpui-desktop = "=0.4.3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true

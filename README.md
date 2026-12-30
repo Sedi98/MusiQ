@@ -1,0 +1,128 @@
+# MusiQ
+
+[![CI](https://github.com/Sedi98/MusiQ/actions/workflows/ci.yml/badge.svg)](https://github.com/Sedi98/MusiQ/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+MusiQ is a music player for the files you already have. Point it at your music folders and it builds a
+library from them. It works offline and runs on Windows, macOS and Linux.
+
+It is written in Rust with [CPUI](https://github.com/DEEIX-AI/cpui), which draws the interface on the
+CPU.
+
+![MusiQ](docs/screenshot.png)
+
+> Status: 0.1.0. Developed and tested on Windows. The test suite runs on all three systems in CI, but
+> the macOS app and the Linux packages have had little or no use on real desktops. Please report what
+> breaks.
+
+## Download
+
+Packages are on the [Releases page](https://github.com/Sedi98/MusiQ/releases), with checksums in
+`SHA256SUMS.txt`.
+
+| Package | x64 | ARM64 |
+| --- | --- | --- |
+| Windows installer | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-windows-x64-setup.exe) | — |
+| Windows portable ZIP | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-windows-x64-portable.zip) | — |
+| macOS PKG | [Intel](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-x64.pkg) | [Apple silicon](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-arm64.pkg) |
+| macOS DMG | [Intel](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-x64.dmg) | [Apple silicon](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-arm64.dmg) |
+| macOS ZIP | [Intel](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-x64.zip) | [Apple silicon](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-macos-arm64.zip) |
+| Linux AppImage | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.AppImage) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.AppImage) |
+| Linux AppImage update metadata | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.AppImage.zsync) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.AppImage.zsync) |
+| Linux Debian | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.deb) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.deb) |
+| Linux RPM | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.rpm) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.rpm) |
+| Linux Flatpak | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.flatpak) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.flatpak) |
+| Linux Snap | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.snap) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.snap) |
+| Linux archive | [x64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-x64.tar.gz) | [ARM64](https://github.com/Sedi98/MusiQ/releases/latest/download/MusiQ-linux-arm64.tar.gz) |
+
+The macOS builds are ad-hoc signed and not notarized, so on first launch right-click the app and choose
+Open. The Windows builds are unsigned and SmartScreen may warn about them. The Linux builds need glibc
+2.39 or newer; Flatpak and Snap bring their own.
+
+The Flatpak and Snap files are downloads, not store listings:
+
+```sh
+flatpak install --user MusiQ-linux-x64.flatpak
+sudo snap install --dangerous MusiQ-linux-x64.snap
+```
+
+Both are sandboxed. The Flatpak can read and write your home folder, `/media`, `/run/media` and `/mnt`.
+For music anywhere else, grant access once:
+
+```sh
+flatpak override --user --filesystem=/path/to/music io.github.sedi98.MusiQ
+```
+
+The Snap sees non-hidden files in your home folder. For external drives, connect the plug:
+
+```sh
+sudo snap connect musiq:removable-media
+```
+
+## Features
+
+- Plays MP3, FLAC, AAC, ALAC, Ogg Vorbis, Opus, WAV and AIFF.
+- Browse by songs, albums, artists, genres or folders, and search the whole library.
+- Watches your folders, so new and deleted files show up on their own.
+- Playlists, favourites, and a queue with shuffle and repeat.
+- Gapless playback, crossfade (3 to 12 seconds), ReplayGain and a 10-band equalizer.
+- Lyrics from a `.lrc` file next to the track or from its tags, scrolling along when they are timed.
+- Edit tags, or move files to the system trash.
+- Sleep timer and output device selection.
+- Media keys and the system's media controls.
+- Light and dark themes.
+
+Sorting follows the Azerbaijani alphabet, so letters such as `q` and `x` do not fall where an English
+reader expects them.
+
+## Keyboard shortcuts
+
+| Action | Windows / Linux | macOS |
+| --- | --- | --- |
+| Play / pause | Space | Space |
+| Next / previous | Ctrl+→ / Ctrl+← | Cmd+→ / Cmd+← |
+| Seek 5 seconds | Shift+→ / Shift+← | Shift+→ / Shift+← |
+| Volume up / down | Ctrl+↑ / Ctrl+↓ | Cmd+↑ / Cmd+↓ |
+| Mute | Ctrl+M | Ctrl+M |
+| Shuffle / repeat | Ctrl+S / Ctrl+R | Cmd+S / Cmd+R |
+| Search | Ctrl+F | Cmd+F |
+| Back | Alt+← | Cmd+[ |
+| Clear search | Esc | Esc |
+
+## Build from source
+
+You need stable Rust 1.99 or newer. On Debian or Ubuntu, install the build dependencies first:
+
+```sh
+sudo apt-get install gcc pkg-config libasound2-dev libdbus-1-dev
+```
+
+Then:
+
+```sh
+cargo run --release -p musiq-app
+```
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+The audio engine and library live in `crates/musiq-core`, which knows nothing about the UI.
+`crates/musiq-app` is the interface. [ARCHITECTURE.md](ARCHITECTURE.md) explains the threads and the
+audio path.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report
+vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Release notes are in
+[CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Sedi98. The bundled Onest font is licensed under the
+[SIL Open Font License](crates/musiq-app/fonts/OFL.txt). The Symphonia decoding libraries that MusiQ
+uses are licensed under MPL-2.0.

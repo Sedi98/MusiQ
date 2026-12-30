@@ -1,0 +1,168 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: ["packaging/**", ".github/workflows/release.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: NSIS
+        run: choco install nsis -y --no-progress
+      - name: Installer
+        run: pwsh packaging/windows/build.ps1
+      - name: Portable ZIP
+        shell: bash
+        run: |
+          mkdir -p dist stage/MusiQ
+          cp target/package/MusiQ-windows-x64-setup.exe dist/
+          cp target/release/musiq.exe LICENSE README.md stage/MusiQ/
+          cp crates/musiq-app/fonts/OFL.txt stage/MusiQ/
+          (cd stage && 7z a ../dist/MusiQ-windows-x64-portable.zip MusiQ)
+      - uses: actions/upload-artifact@v7
+        with: { name: windows-x64, path: dist/*, if-no-files-found: error }
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, arch: x64 }
+          - { os: macos-latest, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: App, DMG, PKG and ZIP
+        run: sh packaging/macos/build-app.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with: { name: "macos-${{ matrix.arch }}", path: "target/package/MusiQ-macos-*", if-no-files-found: error }
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, arch: x64, uname: x86_64 }
+          - { os: ubuntu-24.04-arm, arch: arm64, uname: aarch64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc pkg-config libasound2-dev libdbus-1-dev \
+            flatpak flatpak-builder desktop-file-utils
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p musiq-app
+      - name: Archive
+        run: |
+          mkdir -p dist stage/musiq
+          cp target/release/musiq LICENSE README.md crates/musiq-app/fonts/OFL.txt stage/musiq/
+          tar czf dist/MusiQ-linux-${{ matrix.arch }}.tar.gz -C stage musiq
+      - name: AppImage
+        run: |
+          mkdir -p AppDir/usr/bin AppDir/usr/share/metainfo AppDir/usr/share/doc/musiq
+          cp target/release/musiq AppDir/usr/bin/
+          cp packaging/linux/musiq.desktop AppDir/
+          cp packaging/icons/musiq-512.png AppDir/musiq.png
+          cp packaging/icons/musiq-512.png AppDir/.DirIcon
+          cp packaging/linux/io.github.sedi98.MusiQ.metainfo.xml AppDir/usr/share/metainfo/
+          cp LICENSE crates/musiq-app/fonts/OFL.txt AppDir/usr/share/doc/musiq/
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/musiq" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.uname }}.AppImage"
+          chmod +x appimagetool
+          ARCH=${{ matrix.uname }} ./appimagetool --appimage-extract-and-run --no-appstream \
+            -u "gh-releases-zsync|Sedi98|MusiQ|latest|MusiQ-linux-${{ matrix.arch }}.AppImage.zsync" \
+            AppDir "dist/MusiQ-linux-${{ matrix.arch }}.AppImage"
+          mv ./*.zsync "dist/MusiQ-linux-${{ matrix.arch }}.AppImage.zsync"
+      - name: Debian and RPM
+        run: |
+          cargo install cargo-deb cargo-generate-rpm --locked
+          cargo deb -p musiq-app --no-build -o "dist/MusiQ-linux-${{ matrix.arch }}.deb"
+          cargo generate-rpm -p crates/musiq-app -o "dist/MusiQ-linux-${{ matrix.arch }}.rpm"
+      - name: Flatpak
+        run: |
+          mkdir fp
+          cp target/release/musiq LICENSE crates/musiq-app/fonts/OFL.txt packaging/linux/musiq.desktop \
+             packaging/icons/musiq-512.png packaging/icons/musiq-128.png \
+             packaging/linux/io.github.sedi98.MusiQ.metainfo.xml packaging/linux/io.github.sedi98.MusiQ.yml fp/
+          sed -i 's/^Icon=.*/Icon=io.github.sedi98.MusiQ/' fp/musiq.desktop
+          sed -i 's/>musiq.desktop</>io.github.sedi98.MusiQ.desktop</' fp/io.github.sedi98.MusiQ.metainfo.xml
+          cd fp
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --force-clean --install-deps-from=flathub --repo=repo --disable-rofiles-fuse build io.github.sedi98.MusiQ.yml
+          flatpak build-bundle repo "../dist/MusiQ-linux-${{ matrix.arch }}.flatpak" io.github.sedi98.MusiQ
+      - name: Snap
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          mkdir -p snapbuild/snap snapbuild/snap-src/etc snapbuild/snap-src/doc
+          sed "s/@VERSION@/$version/" packaging/snap/snapcraft.yaml > snapbuild/snap/snapcraft.yaml
+          cp target/release/musiq packaging/linux/musiq.desktop packaging/icons/musiq-512.png snapbuild/snap-src/
+          cp packaging/snap/asound.conf snapbuild/snap-src/etc/
+          cp LICENSE crates/musiq-app/fonts/OFL.txt snapbuild/snap-src/doc/
+          sudo snap install snapcraft --classic
+          cd snapbuild && sudo snapcraft pack --destructive-mode --output musiq.snap
+          mv musiq.snap "../dist/MusiQ-linux-${{ matrix.arch }}.snap"
+      - uses: actions/upload-artifact@v7
+        with: { name: "linux-${{ matrix.arch }}", path: dist/*, if-no-files-found: error }
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: dist, merge-multiple: true }
+      - name: Notes and checksums
+        run: |
+          ver=${GITHUB_REF_NAME#v}
+          base="https://github.com/Sedi98/MusiQ/releases/download/${GITHUB_REF_NAME}"
+          l() { printf '[%s](%s/%s)' "$1" "$base" "$2"; }
+          {
+            awk -v v="$ver" '$0 ~ "^## \\["v"\\]" {f=1; next} f && /^## \[/ {exit} f' CHANGELOG.md
+            echo
+            echo "## Download"
+            echo
+            echo "| Package | x64 | ARM64 |"
+            echo "| --- | --- | --- |"
+            echo "| Windows installer | $(l x64 MusiQ-windows-x64-setup.exe) | — |"
+            echo "| Windows portable ZIP | $(l x64 MusiQ-windows-x64-portable.zip) | — |"
+            echo "| macOS installer (PKG) | $(l Intel MusiQ-macos-x64.pkg) | $(l 'Apple silicon' MusiQ-macos-arm64.pkg) |"
+            echo "| macOS DMG | $(l Intel MusiQ-macos-x64.dmg) | $(l 'Apple silicon' MusiQ-macos-arm64.dmg) |"
+            echo "| macOS ZIP | $(l Intel MusiQ-macos-x64.zip) | $(l 'Apple silicon' MusiQ-macos-arm64.zip) |"
+            echo "| Linux AppImage | $(l x64 MusiQ-linux-x64.AppImage) | $(l ARM64 MusiQ-linux-arm64.AppImage) |"
+            echo "| Linux AppImage update metadata | $(l x64 MusiQ-linux-x64.AppImage.zsync) | $(l ARM64 MusiQ-linux-arm64.AppImage.zsync) |"
+            echo "| Linux Debian | $(l x64 MusiQ-linux-x64.deb) | $(l ARM64 MusiQ-linux-arm64.deb) |"
+            echo "| Linux RPM | $(l x64 MusiQ-linux-x64.rpm) | $(l ARM64 MusiQ-linux-arm64.rpm) |"
+            echo "| Linux Flatpak | $(l x64 MusiQ-linux-x64.flatpak) | $(l ARM64 MusiQ-linux-arm64.flatpak) |"
+            echo "| Linux Snap | $(l x64 MusiQ-linux-x64.snap) | $(l ARM64 MusiQ-linux-arm64.snap) |"
+            echo "| Linux archive | $(l x64 MusiQ-linux-x64.tar.gz) | $(l ARM64 MusiQ-linux-arm64.tar.gz) |"
+            echo
+            echo "SHA-256 checksums are in \`SHA256SUMS.txt\`. macOS builds are ad-hoc signed, not notarized: right-click → Open on first launch. Windows builds are unsigned, so SmartScreen may warn. Linux builds need glibc 2.39 or newer (Flatpak and Snap bring their own)."
+          } > notes.md
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          body_path: notes.md
+          name: MusiQ ${{ github.ref_name }}

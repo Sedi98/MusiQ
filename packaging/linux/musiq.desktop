@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=MusiQ
+GenericName=Music Player
+Comment=Offline music player
+Exec=musiq %F
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/x-m4a;audio/aac;audio/ogg;audio/opus;audio/x-opus+ogg;audio/x-vorbis+ogg;audio/wav;audio/x-wav;audio/vnd.wave;audio/aiff;audio/x-aiff;
+Icon=musiq
+Categories=AudioVideo;Audio;Player;
+Keywords=music;audio;player;
+Terminal=false
+StartupWMClass=musiq

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MusiQ: main screen mockup</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --background:light-dark(#F2F2F2,#1C1C1C);
+  --surface:light-dark(#FDFDFD,#272727);
+  --muted:light-dark(#0000000D,#FFFFFF12);
+  --selected:light-dark(#00000017,#FFFFFF17);
+  --border:light-dark(#00000012,#FFFFFF14);
+  --border-strong:light-dark(#00000024,#FFFFFF2B);
+  --foreground:light-dark(#1B1B1B,#EDEDED);
+  --muted-foreground:light-dark(#5F5F5F,#ADADAD);
+  --accent:light-dark(#C2410C,#F08A55);
+  --accent-foreground:light-dark(#FFFFFF,#1B1B1B);
+  --accent-soft:light-dark(#C2410C1F,#F08A5529);
+  --glass-hi:light-dark(#FFFFFFC7,#FFFFFF10);
+  --glass-lo:light-dark(#FFFFFF80,#FFFFFF08);
+  --glass-edge:light-dark(#FFFFFFD9,#FFFFFF1F);
+  --glow-1:light-dark(#F7B28C,#36180C);
+  --glow-2:light-dark(#B7C4F2,#1C2648);
+  --glow-3:light-dark(#A9DDD3,#103530);
+  --font-sans:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --space-4:4px;--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px;--space-32:32px;
+  --size-control-sm:24px;--size-control:32px;--size-control-lg:40px;--size-row:32px;
+  --size-track-row:48px;--size-player-bar:72px;--size-sidebar:240px;
+  --radius-sm:4px;--radius:6px;--radius-lg:8px;
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--background);color:var(--foreground);font:14px/20px var(--font-sans);overflow:hidden;user-select:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:default}
+button:focus-visible,input[type=range]:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:-1px}
+[hidden]{display:none!important}
+svg{width:16px;height:16px;flex:none;fill:currentColor}
+.note{font-size:12px;line-height:16px;color:var(--muted-foreground)}
+.cut{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.num{font-variant-numeric:tabular-nums}
+
+/* Window layout (§1): gradient background with glass panels on top */
+.app{display:grid;grid-template-columns:var(--size-sidebar) minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--size-player-bar);gap:var(--space-8);padding:var(--space-8);flex:1;min-height:0;
+  background:
+    radial-gradient(60% 75% at 6% 4%,var(--glow-1),transparent 100%),
+    radial-gradient(55% 70% at 96% 8%,var(--glow-2),transparent 100%),
+    radial-gradient(65% 70% at 62% 108%,var(--glow-3),transparent 100%),
+    var(--background)}
+.glass{background:linear-gradient(160deg,var(--glass-hi),var(--glass-lo));border:1px solid var(--glass-edge);border-radius:var(--radius-lg)}
+
+/* Sidebar (§2) */
+.sidebar{display:flex;flex-direction:column;gap:2px;padding:var(--space-8)}
+.nav{display:flex;align-items:center;gap:var(--space-8);height:var(--size-row);padding:0 var(--space-8);border-radius:var(--radius);width:100%;text-align:left}
+.nav:hover{background:var(--muted)}
+.nav.on{background:var(--selected);font-weight:600}
+.nav .end{margin-left:auto;font-weight:400}
+/* Section icon: no background, each section has its own color */
+.nav svg{width:18px;height:18px}
+
+/* Search (§4) */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--space-12) var(--space-12) 0;gap:var(--space-8);overflow:hidden}
+.search{display:flex;align-items:center;gap:var(--space-8);height:var(--size-control);flex:none;padding:0 var(--space-4) 0 var(--space-12);border-radius:var(--radius);background:var(--muted);color:var(--muted-foreground)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--foreground)}
+.search input::placeholder{color:var(--muted-foreground)}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+.chip{display:inline-flex;gap:var(--space-4);align-items:center;height:var(--size-control-sm);padding:0 var(--space-8);border-radius:var(--radius-sm);background:var(--accent-soft);color:var(--foreground);font-size:12px}
+.chip svg{color:var(--accent)}
+
+/* Page */
+.page{flex:1;min-height:0;display:flex;flex-direction:column;container-type:inline-size}
+.head{display:flex;align-items:baseline;gap:var(--space-12);padding:var(--space-8) 0 var(--space-12)}
+h1{margin:0;font-size:24px;line-height:32px;font-weight:600}
+
+/* Track list (§10, §12) */
+.list{flex:1;min-height:0;display:flex;flex-direction:column}
+.cols{display:grid;grid-template-columns:24px minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.5fr) 56px;gap:var(--space-12);align-items:center;padding:0 var(--space-8);scrollbar-gutter:stable}
+.thead{height:var(--size-control);flex:none;border-bottom:1px solid var(--border);overflow:hidden;scrollbar-width:thin}
+.thead button{display:flex;align-items:center;gap:var(--space-4);height:100%;font-size:12px;color:var(--muted-foreground);min-width:0;text-align:left}
+.thead button:hover{color:var(--foreground)}
+.thead button.on{color:var(--foreground);font-weight:600}
+.thead svg{width:12px;height:12px}
+.thead .r{justify-content:flex-end}
+.thead .n{justify-content:center}
+.rows{flex:1;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.track{height:var(--size-track-row);border-bottom:1px solid var(--border)}
+.track:hover{background:var(--muted)}
+.track.sel{background:var(--selected)}
+.track .idx{display:grid;place-items:center;color:var(--muted-foreground);font-size:12px}
+.track .title{display:flex;align-items:center;gap:var(--space-12);min-width:0}
+.track .cover{width:32px;height:32px;flex:none;margin:0;border-radius:var(--radius-sm)}
+.track .cover.empty svg{width:16px;height:16px}
+.track .time{text-align:right;color:var(--muted-foreground)}
+.track .sub{color:var(--muted-foreground)}
+.track.now .name{font-weight:600}
+
+/* Equalizer: only in the playing row, freezes when paused */
+.eq{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:14px;height:14px}
+.eq i{width:3px;height:100%;border-radius:1px;background:var(--accent);transform-origin:bottom;animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-duration:.6s;animation-delay:-.4s}
+.eq i:nth-child(3){animation-duration:.75s;animation-delay:-.2s}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.paused .eq i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.eq i{animation:none}}
+
+@container (max-width:640px){
+  .cols{grid-template-columns:24px minmax(0,2fr) minmax(0,1.3fr) 56px}
+  .cols .album{display:none}
+}
+
+/* Album grid (§11) */
+.scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;padding-bottom:var(--space-16)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:var(--space-12)}
+.album-card{position:relative;padding:var(--space-8);background:var(--glass-lo);border:1px solid var(--glass-edge);border-radius:var(--radius-lg);min-width:0}
+.album-card:hover,.album-card.hover{background:var(--muted);border-color:var(--border-strong)}
+.cover{position:relative;aspect-ratio:1;border-radius:var(--radius);display:grid;place-items:center;overflow:hidden;background:var(--muted);color:var(--muted-foreground);margin-bottom:var(--space-8)}
+.cover svg{width:100%;height:100%}
+.cover.empty svg{width:32px;height:32px}
+.album-card .play{position:absolute;right:var(--space-16);top:calc(100% - 92px);visibility:hidden}
+.album-card:hover .play,.album-card.hover .play,.album-card:focus-within .play{visibility:visible}
+
+/* PlayerBar (§5) */
+.player{grid-column:1/-1;border-radius:var(--radius-lg);display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,2fr) minmax(0,1fr);align-items:center;gap:var(--space-24);padding:0 var(--space-12)}
+.now-info{display:flex;align-items:center;gap:var(--space-12);min-width:0}
+.now-info .cover{width:48px;height:48px;flex:none;margin:0}
+.center{display:flex;flex-direction:column;align-items:center;gap:var(--space-4);min-width:0}
+.controls{display:flex;align-items:center;gap:var(--space-8)}
+.ibtn{position:relative;display:grid;place-items:center;width:var(--size-control);height:var(--size-control);border-radius:var(--radius)}
+.ibtn:hover{background:var(--muted)}
+.ibtn.active{color:var(--accent)}
+.ibtn .one{position:absolute;right:3px;bottom:2px;font:600 9px/10px var(--font-sans)}
+.play{display:grid;place-items:center;width:var(--size-control-lg);height:var(--size-control-lg);border-radius:20px;background:var(--accent);color:var(--accent-foreground)}
+.seek{display:flex;align-items:center;gap:var(--space-8);width:100%;max-width:560px}
+.seek .note{min-width:32px;text-align:center}
+.volume{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-4);min-width:0}
+input[type=range]{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:16px;margin:0;background:none;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p),var(--border-strong) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-3px;border-radius:50%;background:var(--accent);border:0}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--border-strong)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--accent)}
+.volume input{max-width:104px}
+
+/* Mockup tool: not part of the application */
+.tool{flex:none;height:32px;display:flex;justify-content:flex-end;align-items:center;gap:var(--space-8);padding:var(--space-4) var(--space-8);border-bottom:1px dashed var(--muted-foreground);font-size:12px}
+.tool{background:var(--background)}
+.tool select{font:inherit;background:var(--surface);color:var(--foreground);border:1px solid var(--border-strong);border-radius:var(--radius-sm)}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></symbol>
+  <symbol id="music" viewBox="0 0 24 24"><path d="M9 3v11.3A4 4 0 1 0 11 18V8h8v6.3A4 4 0 1 0 21 18V3z"/></symbol>
+  <symbol id="disc" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><path d="M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c5 0 9 2 9 6H3c0-4 4-6 9-6z"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3z"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.200 12.600l5.100 5.100 1.400-1.400-5.100-5.100A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4L9 12l11 8z"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l11 8-11 8z"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M16 3l5 4-5 4V8h-2l-7 10H3v-2h3l7-10h3zM3 6h4l3 4-1.200 1.700L6 8H3zm10 8.300L14.200 13 15 16h1v-3l5 4-5 4v-3h-2.500l-1.600-2.300z"/></symbol>
+  <symbol id="repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4V7H7v4H5V5h12zM7 14v3h10v-4h2v6H7v3l-4-4z"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4zM16 8.500a5 5 0 0 1 0 7v-2.200a3 3 0 0 0 0-2.600z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 5l8 9h-6v5h-4v-5H4z"/></symbol>
+</svg>
+
+<div class="tool">
+  <b>Mockup tool:</b>
+  <label>Theme <select id="theme"><option value="">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</div>
+
+<div class="app">
+  <nav class="sidebar glass" aria-label="Sections">
+    <button class="nav" data-view="home"><svg style="color:light-dark(#2563EB,#7AA7FF)"><use href="#home"/></svg>Home</button>
+    <button class="nav on" data-view="songs"><svg style="color:light-dark(#C2410C,#F08A55)"><use href="#music"/></svg>All songs<span class="note end num">1,248</span></button>
+    <button class="nav"><svg style="color:light-dark(#15803D,#6FCF8E)"><use href="#disc"/></svg>Albums</button>
+    <button class="nav"><svg style="color:light-dark(#7E22CE,#C79BFF)"><use href="#user"/></svg>Artists</button>
+    <button class="nav"><svg style="color:light-dark(#A16207,#E8C15A)"><use href="#folder"/></svg>Folders</button>
+  </nav>
+
+  <main class="main glass">
+    <label class="search"><svg><use href="#search"/></svg><input type="text" placeholder="Search songs, albums, artists" aria-label="Search"><span class="chip"><svg><use href="#music"/></svg>Library</span></label>
+
+    <section class="page" id="page-songs">
+      <div class="head"><h1>All songs</h1><span class="note num">1,248 tracks</span></div>
+      <div class="list">
+        <div class="thead cols">
+          <button class="n">#</button>
+          <button class="on">Title <svg><use href="#up"/></svg></button>
+          <button>Artist</button>
+          <button class="album">Album</button>
+          <button class="r">Duration</button>
+        </div>
+        <div class="rows" id="rows"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-home" hidden>
+      <div class="head"><h1>Recently added</h1></div>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+    </section>
+  </main>
+
+  <footer class="player glass">
+    <div class="now-info">
+      <div class="cover" id="now-cover"></div>
+      <div class="cut"><div class="cut"><b id="now-name">First Snow</b></div><div class="note cut" id="now-artist">Aysel Rzayeva</div></div>
+    </div>
+    <div class="center">
+      <div class="controls">
+        <button class="ibtn active" id="btn-shuffle" aria-label="Shuffle" aria-pressed="true" title="Shuffle"><svg><use href="#shuffle"/></svg></button>
+        <button class="ibtn" aria-label="Previous" title="Previous"><svg><use href="#prev"/></svg></button>
+        <button class="play" id="toggle" aria-label="Pause" title="Pause"><svg><use href="#pause"/></svg></button>
+        <button class="ibtn" aria-label="Next" title="Next"><svg><use href="#next"/></svg></button>
+        <button class="ibtn" id="btn-repeat" aria-label="Repeat: off" title="Repeat: off"><svg><use href="#repeat"/></svg><span class="one" hidden>1</span></button>
+      </div>
+      <div class="seek"><span class="note num">1:12</span><input type="range" value="36" aria-label="Position"><span class="note num">3:17</span></div>
+    </div>
+    <div class="volume"><button class="ibtn" aria-label="Mute" title="Mute"><svg><use href="#speaker"/></svg></button><input type="range" value="70" aria-label="Volume"></div>
+  </footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const icon = n => `<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+
+// Simple cover placeholders: real covers will come from the user's files.
+const art = (bg, fg, shape) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" style="fill:${bg}"/><g style="fill:${fg}">${shape}</g></svg>`;
+const covers = [
+  art('#2F4858','#F6AE2D','<circle cx="68" cy="32" r="18"/><path d="M0 72l34-26 30 22 36-30v62H0z"/>'),
+  art('#E9E2D0','#8C3B2E','<rect x="18" y="18" width="28" height="64"/><circle cx="66" cy="50" r="20"/>'),
+  art('#1F2A24','#7FB285','<path d="M50 12l34 76H16z"/>'),
+  art('#B9C6D3','#33415C','<rect y="56" width="100" height="10"/><rect y="74" width="100" height="6"/><circle cx="50" cy="34" r="16"/>'),
+  null,
+  art('#5B3A5E','#E8C1C5','<circle cx="34" cy="62" r="26"/><circle cx="66" cy="38" r="26" style="opacity:.6"/>')
+];
+const cover = i => covers[i] ? `<div class="cover">${covers[i]}</div>` : `<div class="cover empty">${icon('disc')}</div>`;
+
+// Made-up sample data. Order: by title (§10).
+const tracks = [
+  ['Baku Wind','Nigar Hasanli','Shore','3:28'],
+  ['Falling Leaves','Nigar Hasanli','Garden','4:02'],
+  ['First Snow','Aysel Rzayeva','Winter Letters','3:17'],
+  ['Footpath','Dalan Band','Road Map','5:44'],
+  ['Homecoming','Nigar Hasanli','Shore','3:52'],
+  ['Lemon Tree','Nigar Hasanli','Garden','2:49'],
+  ['Letter','Aysel Rzayeva','Winter Letters','3:33'],
+  ['Moonlight','Kamran Aliyev','Night Shift','4:12'],
+  ['Mountain Road','Dalan Band','Road Map','4:05'],
+  ['New Morning','Dalan Band','Road Map','3:46'],
+  ['Night Rain','Kamran Aliyev','Night Shift','3:42'],
+  ['Plane Tree Shade','Aysel Rzayeva','Winter Letters','5:01'],
+  ['Shore Breeze','Nigar Hasanli','Shore','2:58'],
+  ['Silence','Aysel Rzayeva','Winter Letters','4:21'],
+  ['Street Lamps','Dalan Band','Night Shift','4:30'],
+  ['Voice of the Pomegranate','Unknown artist','—','—'],
+  ['Window','Kamran Aliyev','Night Shift','3:09'],
+  ['Words Left Unsaid at Midnight on the Iron Bridge','Kamran Aliyev and the City Chamber Orchestra','Evening Talks on the Edge of the City','7:36']
+];
+let playing = 2, selected = 11, paused = false;
+const coverOf = {'Night Shift':0, 'Shore':1, 'Road Map':2, 'Winter Letters':3, 'Evening Talks on the Edge of the City':5};
+
+const rows = $('#rows');
+function render(){
+  rows.innerHTML = tracks.map(([name, artist, album, time], i) =>
+    `<div class="track cols${i === playing ? ' now' : ''}${i === selected ? ' sel' : ''}" data-i="${i}" tabindex="-1">
+      <span class="idx num">${i === playing ? '<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>' : i + 1}</span>
+      <span class="title">${cover(coverOf[album])}<span class="name cut" title="${name}">${name}</span></span>
+      <span class="sub cut">${artist}</span>
+      <span class="sub cut album">${album}</span>
+      <span class="time num">${time}</span>
+    </div>`).join('');
+}
+function setPaused(value){
+  paused = value;
+  $('.app').classList.toggle('paused', paused);
+  const b = $('#toggle');
+  b.innerHTML = icon(paused ? 'play' : 'pause');
+  b.title = paused ? 'Play' : 'Pause';
+  b.setAttribute('aria-label', b.title);
+}
+function nowPlaying(){
+  const [name, artist, album] = tracks[playing];
+  $('#now-name').textContent = name;
+  $('#now-artist').textContent = artist;
+  const holder = document.createElement('div');
+  holder.innerHTML = cover(coverOf[album]);
+  $('#now-cover').className = holder.firstChild.className;
+  $('#now-cover').innerHTML = holder.firstChild.innerHTML;
+}
+render();
+nowPlaying();
+// Selection only changes a class: if the rows were rebuilt, the double click would be lost.
+rows.addEventListener('click', e => {
+  const row = e.target.closest('.track');
+  if (!row) return;
+  selected = +row.dataset.i;
+  rows.querySelectorAll('.track').forEach(r => r.classList.toggle('sel', r === row));
+});
+rows.addEventListener('dblclick', e => {
+  const row = e.target.closest('.track');
+  if (!row) return;
+  playing = +row.dataset.i;
+  render();
+  nowPlaying();
+  setPaused(false);
+});
+
+const albums = [
+  ['Night Shift','Kamran Aliyev'], ['Shore','Nigar Hasanli'], ['Road Map','Dalan Band'],
+  ['Winter Letters','Aysel Rzayeva'], ['Garden','Nigar Hasanli'], ['Evening Talks on the Edge of the City','Kamran Aliyev']
+];
+$('#grid').innerHTML = albums.map(([name, artist], i) =>
+  `<div class="album-card" tabindex="0">${cover(i)}<div class="cut" title="${name}"><b>${name}</b></div><div class="note cut">${artist}</div><button class="play" aria-label="Play album">${icon('play')}</button></div>`).join('');
+// The play button sits in the bottom right corner of the cover.
+const placePlay = () => document.querySelectorAll('.album-card').forEach(card => {
+  const c = card.querySelector('.cover');
+  card.querySelector('.play').style.top = (c.offsetTop + c.offsetHeight - 48) + 'px';
+});
+new ResizeObserver(placePlay).observe($('#grid'));
+
+function show(view){
+  if (!view) return;
+  ['songs','home'].forEach(id => document.getElementById('page-' + id).hidden = id !== view);
+  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.view === view));
+}
+document.querySelectorAll('.nav').forEach(n => n.addEventListener('click', () => show(n.dataset.view)));
+
+$('#toggle').addEventListener('click', () => setPaused(!paused));
+$('#btn-shuffle').addEventListener('click', e => {
+  const on = e.currentTarget.classList.toggle('active');
+  e.currentTarget.setAttribute('aria-pressed', on);
+});
+let repeat = 0;
+$('#btn-repeat').addEventListener('click', e => {
+  repeat = (repeat + 1) % 3;
+  const b = e.currentTarget;
+  b.classList.toggle('active', repeat > 0);
+  b.querySelector('.one').hidden = repeat !== 2;
+  b.title = 'Repeat: ' + ['off','all','one track'][repeat];
+  b.setAttribute('aria-label', b.title);
+});
+document.querySelectorAll('input[type=range]').forEach(r => {
+  const paint = () => r.style.setProperty('--p', r.value + '%');
+  r.addEventListener('input', paint);
+  paint();
+});
+
+$('#theme').addEventListener('change', e => document.documentElement.dataset.theme = e.target.value);
+
+// For checking: mockup.html?theme=dark&view=home
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.documentElement.dataset.theme = $('#theme').value = q.get('theme');
+if (q.get('view')) show(q.get('view'));
+</script>
+</body>
+</html>

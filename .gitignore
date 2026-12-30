@@ -1,0 +1,24 @@
+# Build output
+target/
+*.pdb
+
+# Local Claude Code settings / scratch
+/.claude/settings.local.json
+/.claude/scratch/
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Secrets
+.env
+.env.*

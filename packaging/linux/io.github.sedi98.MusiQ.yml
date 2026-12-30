@@ -1,0 +1,35 @@
+app-id: io.github.sedi98.MusiQ
+runtime: org.freedesktop.Platform
+runtime-version: "24.08"
+sdk: org.freedesktop.Sdk
+command: musiq
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  # Music folders are chosen by the user; tag editing and "move to trash" write to them.
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/mnt
+  - --filesystem=/run/media
+  - --own-name=org.mpris.MediaPlayer2.musiq
+modules:
+  - name: musiq
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 musiq /app/bin/musiq
+      - install -Dm644 musiq.desktop /app/share/applications/io.github.sedi98.MusiQ.desktop
+      - install -Dm644 musiq-512.png /app/share/icons/hicolor/512x512/apps/io.github.sedi98.MusiQ.png
+      - install -Dm644 musiq-128.png /app/share/icons/hicolor/128x128/apps/io.github.sedi98.MusiQ.png
+      - install -Dm644 io.github.sedi98.MusiQ.metainfo.xml /app/share/metainfo/io.github.sedi98.MusiQ.metainfo.xml
+      - install -Dm644 LICENSE /app/share/licenses/io.github.sedi98.MusiQ/LICENSE
+      - install -Dm644 OFL.txt /app/share/licenses/io.github.sedi98.MusiQ/OFL.txt
+    sources:
+      - { type: file, path: musiq }
+      - { type: file, path: musiq.desktop }
+      - { type: file, path: musiq-512.png }
+      - { type: file, path: musiq-128.png }
+      - { type: file, path: io.github.sedi98.MusiQ.metainfo.xml }
+      - { type: file, path: LICENSE }
+      - { type: file, path: OFL.txt }

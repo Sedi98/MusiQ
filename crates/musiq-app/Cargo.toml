@@ -1,0 +1,68 @@
+[package]
+name = "musiq-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Offline music player written in Rust with CPUI"
+repository.workspace = true
+
+[[bin]]
+name = "musiq"
+path = "src/main.rs"
+
+[dependencies]
+musiq-core.workspace = true
+cpui.workspace = true
+cpui-desktop.workspace = true
+souvlaki = "0.9.3"
+dirs.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+
+[build-dependencies]
+# Windows .exe icon (build.rs).
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
+
+# cargo-deb paths are relative to this crate.
+[package.metadata.deb]
+name = "musiq"
+maintainer = "Sedi98"
+copyright = "2026, Sedi98"
+license-file = ["../../LICENSE", "0"]
+section = "sound"
+priority = "optional"
+extended-description = "MusiQ is an offline music player written in Rust with CPUI."
+# cpui loads the Wayland, X11, xkbcommon and fontconfig libraries at run time.
+depends = "libc6 (>= 2.39), libgcc-s1, libasound2t64 | libasound2, libdbus-1-3, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libfontconfig1"
+assets = [
+  ["target/release/musiq", "usr/bin/musiq", "755"],
+  ["../../packaging/linux/musiq.desktop", "usr/share/applications/musiq.desktop", "644"],
+  ["../../packaging/icons/musiq-512.png", "usr/share/icons/hicolor/512x512/apps/musiq.png", "644"],
+  ["../../packaging/linux/io.github.sedi98.MusiQ.metainfo.xml", "usr/share/metainfo/io.github.sedi98.MusiQ.metainfo.xml", "644"],
+  ["../../README.md", "usr/share/doc/musiq/README.md", "644"],
+  ["fonts/OFL.txt", "usr/share/doc/musiq/OFL.txt", "644"],
+]
+
+# cargo-generate-rpm paths are relative to the workspace root.
+[package.metadata.generate-rpm]
+name = "musiq"
+assets = [
+  { source = "target/release/musiq", dest = "/usr/bin/musiq", mode = "755" },
+  { source = "packaging/linux/musiq.desktop", dest = "/usr/share/applications/musiq.desktop", mode = "644" },
+  { source = "packaging/icons/musiq-512.png", dest = "/usr/share/icons/hicolor/512x512/apps/musiq.png", mode = "644" },
+  { source = "packaging/linux/io.github.sedi98.MusiQ.metainfo.xml", dest = "/usr/share/metainfo/io.github.sedi98.MusiQ.metainfo.xml", mode = "644" },
+  { source = "LICENSE", dest = "/usr/share/licenses/musiq/LICENSE", mode = "644", doc = false },
+  { source = "crates/musiq-app/fonts/OFL.txt", dest = "/usr/share/licenses/musiq/OFL.txt", mode = "644", doc = false },
+]
+
+[package.metadata.generate-rpm.requires]
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+libwayland-client = "*"
+libX11 = "*"
+fontconfig = "*"

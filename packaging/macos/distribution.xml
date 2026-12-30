@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>MusiQ</title>
+  <options customize="always" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+  <choices-outline>
+    <line choice="app"/>
+    <line choice="cli"/>
+  </choices-outline>
+  <choice id="app" title="MusiQ" description="Install MusiQ.app into Applications." enabled="false" selected="true">
+    <pkg-ref id="app.musiq.player.app"/>
+  </choice>
+  <choice id="cli" title="Terminal command" description="Install a musiq command in /usr/local/bin so you can run `musiq song.flac` from the terminal." start_selected="true">
+    <pkg-ref id="app.musiq.player.cli"/>
+  </choice>
+  <pkg-ref id="app.musiq.player.app" version="@VERSION@">app.pkg</pkg-ref>
+  <pkg-ref id="app.musiq.player.cli" version="@VERSION@">cli.pkg</pkg-ref>
+</installer-gui-script>

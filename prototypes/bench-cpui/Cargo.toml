@@ -1,0 +1,12 @@
+[package]
+name = "bench-cpui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bench-common = { path = "../common" }
+musiq-core = { path = "../../crates/musiq-core" }
+cpui = "=0.4.3"
+
+[workspace]
