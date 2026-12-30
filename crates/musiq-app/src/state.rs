@@ -172,7 +172,6 @@ pub enum AsideTab {
 pub struct Cover {
     track: Option<TrackId>,
     path: Option<Arc<Path>>,
-    pub bitmap: Option<Bitmap>,
     /// Copy with rounded corners for the right panel.
     pub rounded: Option<Bitmap>,
     /// Circular copy for the PlayerBar.
@@ -469,12 +468,11 @@ impl State {
         }
         let Some(path) = path else {
             self.cover.path = None;
-            self.cover.bitmap = None;
             self.cover.rounded = None;
             self.cover.round = None;
             return None;
         };
-        if self.cover.path.as_ref() == Some(&path) && self.cover.bitmap.is_some() {
+        if self.cover.path.as_ref() == Some(&path) && self.cover.rounded.is_some() {
             return None;
         }
         let bitmap = std::fs::read(&path)
@@ -484,7 +482,6 @@ impl State {
         self.cover.path = Some(path);
         self.cover.rounded = bitmap.as_ref().and_then(|b| rounded(b, 10.0 / 236.0));
         self.cover.round = bitmap.as_ref().and_then(|b| rounded(b, 0.5));
-        self.cover.bitmap = bitmap;
         // If the cache file was deleted meanwhile, it is requested once more.
         if failed && !self.cover.retried {
             self.cover.retried = true;

@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
 
 use cpui::Bitmap;
 use musiq_core::api::{Command, TrackId};
@@ -14,6 +15,8 @@ use musiq_core::api::{Command, TrackId};
 const SIDE: u32 = 64;
 /// Number of images kept in memory (~4 MB).
 const LIMIT: usize = 256;
+/// Images that no frame has asked for this long are freed (`end_frame`).
+const IDLE_LIFE: Duration = Duration::from_secs(30);
 /// Wakes the UI when a decoded image is ready.
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
 
@@ -38,6 +41,10 @@ pub struct Thumbs {
     /// Files that failed to read once.
     failed: HashSet<PathBuf>,
     frame: u64,
+    /// Some image was asked for since the last `end_frame`.
+    used: bool,
+    /// Since when none has been.
+    idle_since: Option<Instant>,
     worker: Option<Worker>,
     notify: Option<Notify>,
 }
@@ -61,6 +68,8 @@ impl Thumbs {
             loading: HashSet::new(),
             failed: HashSet::new(),
             frame: 0,
+            used: false,
+            idle_since: None,
             worker: None,
             notify: None,
         }
@@ -99,6 +108,23 @@ impl Thumbs {
         }
     }
 
+    /// Frees the images once nothing has drawn them for `IDLE_LIFE`; they are
+    /// decoded again when next shown. Returns when to call it again.
+    pub fn end_frame(&mut self, now: Instant) -> Option<Duration> {
+        if std::mem::take(&mut self.used) || self.images.is_empty() {
+            self.idle_since = None;
+            return None;
+        }
+        let since = *self.idle_since.get_or_insert(now);
+        let left = IDLE_LIFE.saturating_sub(now.saturating_duration_since(since));
+        if left.is_zero() {
+            self.images = HashMap::new();
+            self.idle_since = None;
+            return None;
+        }
+        Some(left)
+    }
+
     /// Tags may have changed. The old reply is shown until the new one arrives.
     pub fn library_changed(&mut self) {
         self.asked.clear();
@@ -110,6 +136,7 @@ impl Thumbs {
 
     /// Image of a visible row; requests it if not there yet.
     pub fn get(&mut self, track: TrackId, out: &mut Vec<Command>) -> Option<Bitmap> {
+        self.used = true;
         if self.asked.insert(track) {
             out.push(Command::LoadCover(track));
         }
@@ -217,6 +244,26 @@ mod tests {
         wait(&mut thumbs, *ids.last().unwrap(), &mut out);
         assert_eq!(out.len(), ids.len() + 1, "again after the library changes");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn unused_images_are_freed_and_decoded_again() {
+        let path = std::env::temp_dir().join(format!("musiq-idle-{}.jpg", std::process::id()));
+        jpeg(&path);
+        let mut thumbs = Thumbs::default();
+        let mut out = Vec::new();
+        thumbs.get(TrackId(1), &mut out);
+        thumbs.answer(TrackId(1), Some(path.as_path().into()));
+        wait(&mut thumbs, TrackId(1), &mut out);
+        let start = Instant::now();
+        assert_eq!(thumbs.end_frame(start), None, "drawn in this frame");
+        assert_eq!(thumbs.end_frame(start), Some(IDLE_LIFE));
+        assert_eq!(thumbs.images.len(), 1);
+        assert_eq!(thumbs.end_frame(start + IDLE_LIFE), None);
+        assert!(thumbs.images.is_empty());
+        wait(&mut thumbs, TrackId(1), &mut out);
+        assert_eq!(out.len(), 1, "the path is still known");
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]
