@@ -14,7 +14,7 @@ use crate::api::{OutputDevice, PositionClock, ReplayGain};
 use crate::controller::{Msg, Output};
 
 /// Ring capacity.
-const RING: Duration = Duration::from_millis(300);
+pub(crate) const RING: Duration = Duration::from_millis(300);
 
 pub(crate) struct CpalOutput {
     stream: Option<cpal::Stream>,

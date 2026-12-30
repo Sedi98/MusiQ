@@ -14,7 +14,7 @@ use crate::api::{
     Command, Event, Library, PlaybackState, PlayerError, PlayerSnapshot, PositionClock, Repeat,
     ReplayGain, Sleep, TagEdit, Track, TrackId,
 };
-use crate::audio::output::{Player, ring};
+use crate::audio::output::{Player, RING, ring};
 use crate::audio::{Shared, Sink, decoder};
 use crate::controller::{Controller, Msg, Output};
 
@@ -26,6 +26,7 @@ const SECOND: u64 = RATE as u64 * 2;
 /// A 3-second sample file; codec delay/padding is less than `SLACK`.
 const TRACK: u64 = 3 * SECOND;
 const SLACK: u64 = 10_000;
+const RING_SAMPLES: u64 = SECOND * RING.as_millis() as u64 / 1000;
 
 struct Device {
     sinks: Sender<Sink>,
@@ -87,6 +88,10 @@ struct Rig {
     buffer: usize,
     /// Wait after each step.
     pace: Duration,
+    /// The callback waits for the decoder instead of the clock: see `callback_may_run`.
+    lockstep: bool,
+    /// `written` as last seen, and since when it has not changed.
+    last_write: (u64, Instant),
 }
 
 impl Rig {
@@ -143,6 +148,8 @@ impl Rig {
             pumping: true,
             buffer: SECOND as usize / 20,
             pace: Duration::ZERO,
+            lockstep: false,
+            last_write: (0, Instant::now()),
         }
     }
 
@@ -190,6 +197,7 @@ impl Rig {
                 self.c.handle(msg);
             }
             if self.pumping
+                && self.callback_may_run()
                 && let Some(player) = &mut self.device.borrow_mut().player
             {
                 player.fill(&mut buffer);
@@ -198,6 +206,23 @@ impl Rig {
             self.collect();
             thread::sleep(self.pace);
         }
+    }
+
+    /// With `lockstep` the callback reads only from a full ring, so a decoder that is
+    /// slow for a moment is never outrun. A pending flush needs the callback, and a
+    /// decoder that has written nothing for a while has nothing more to write.
+    fn callback_may_run(&mut self) -> bool {
+        if !self.lockstep {
+            return true;
+        }
+        let shared = self.device.borrow().shared.clone();
+        let written = shared.written.load(Ordering::Acquire);
+        if written != self.last_write.0 {
+            self.last_write = (written, Instant::now());
+        }
+        self.buffered() >= RING_SAMPLES
+            || !shared.is_flushed()
+            || self.last_write.1.elapsed() > Duration::from_millis(500)
     }
 
     fn is(&self, state: PlaybackState) -> bool {
@@ -318,12 +343,13 @@ fn recovers_from_a_device_lost_before_the_flush_ack() {
     rig.close();
 }
 
-/// Crossfade tests: at most 5 times faster than real time (20 ms of audio / at least
-/// 4 ms) so the callback does not outrun the decoder, else the held end is not filled.
+/// Crossfade tests: if the callback outruns the decoder, the end held for the
+/// transition goes into the ring and the tracks no longer overlap. So it moves in
+/// lockstep, 20 ms at a time: less than one packet, so the held end grows back.
 fn fading(files: &[&str], fade: Duration) -> Rig {
     let mut rig = Rig::new(files);
     rig.buffer = SECOND as usize / 50;
-    rig.pace = Duration::from_millis(4);
+    rig.lockstep = true;
     rig.send(Command::SetCrossfade(fade));
     rig
 }
