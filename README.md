@@ -3,6 +3,8 @@
 [![CI](https://github.com/Sedi98/MusiQ/actions/workflows/ci.yml/badge.svg)](https://github.com/Sedi98/MusiQ/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**MusiQ plays your music in about 30 MB of RAM** (measured on Windows, see [Memory use](#memory-use)).
+
 MusiQ is a music player for the files you already have. Point it at your music folders and it builds a
 library from them. It works offline and runs on Windows, macOS and Linux.
 
@@ -78,6 +80,31 @@ desktop's trash. Use another package if that matters to you.
 
 Sorting follows the Azerbaijani alphabet, so letters such as `q` and `x` do not fall where an English
 reader expects them.
+
+## Screenshots
+
+The music in these pictures is made up.
+
+| All songs | An album |
+| --- | --- |
+| ![All songs in the dark theme](docs/screenshots/songs.png) | ![An album page in the light theme](docs/screenshots/album.png) |
+| **Lyrics next to your albums** | **Settings and equalizer** |
+| ![Albums with synced lyrics on the right](docs/screenshots/lyrics.png) | ![Settings with the 10-band equalizer](docs/screenshots/settings.png) |
+
+## Memory use
+
+These are the figures Task Manager showed for MusiQ on Windows 11.
+
+| What MusiQ was doing | Memory |
+| --- | --- |
+| Open, nothing playing | about 20 MB |
+| Playing, full window | about 30 MB |
+| Playing, minimized | about 23 MB |
+| Playing, mini player | about 16 MB |
+
+The test used a small library and a silent WAV file, so expect different numbers with a large
+collection or compressed audio. Browsing albums needs extra memory for the covers. MusiQ frees it 30
+seconds after they leave the screen.
 
 ## Keyboard shortcuts
 
