@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- Files added while a folder was being scanned, or just after, are no longer missed by folder watching.
+
 ## [0.1.0]
 
 First release.

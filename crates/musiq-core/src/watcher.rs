@@ -1,6 +1,9 @@
 //! Watching the library folders. Events are collected: once a folder has been quiet
 //! for `QUIET`, one `Msg::Changed` goes to the controller, which starts a normal
 //! scan.
+//!
+//! Every scan goes through this thread, so that it starts only once its folder is
+//! watched: the scan finds what changed before that, the watch reports the rest.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,20 +16,26 @@ use notify::{Event, EventKind, RecursiveMode, Watcher};
 use crate::controller::Msg;
 use crate::library::covers::is_folder_image;
 use crate::library::key;
-use crate::library::scan::is_audio;
+use crate::library::scan::{ScanTask, is_audio};
 
 const QUIET: Duration = Duration::from_millis(2500);
 
 pub(crate) enum WatchTask {
-    /// Start watching; if already watched, set it up again (a returning disk).
-    Watch(PathBuf),
+    /// Start watching the task's folder, then hand the task to the scanner. If already
+    /// watched, the watch is refreshed (a returning disk).
+    Scan(ScanTask),
     Unwatch(PathBuf),
     Event(notify::Result<Event>),
     Shutdown,
 }
 
 /// `own` = the sender of this thread's channel: `notify` writes events into it.
-pub(crate) fn run(tasks: Receiver<WatchTask>, own: Sender<WatchTask>, msgs: Sender<Msg>) {
+pub(crate) fn run(
+    tasks: Receiver<WatchTask>,
+    own: Sender<WatchTask>,
+    msgs: Sender<Msg>,
+    scanner: Sender<ScanTask>,
+) {
     let handler = move |event| {
         let _ = own.send(WatchTask::Event(event));
     };
@@ -34,6 +43,16 @@ pub(crate) fn run(tasks: Receiver<WatchTask>, own: Sender<WatchTask>, msgs: Send
         Ok(watcher) => watcher,
         Err(error) => {
             eprintln!("folders are not watched: {error}");
+            // Scans still pass through here.
+            while let Ok(task) = tasks.recv() {
+                match task {
+                    WatchTask::Scan(task) => {
+                        let _ = scanner.send(task);
+                    }
+                    WatchTask::Shutdown => break,
+                    _ => {}
+                }
+            }
             return;
         }
     };
@@ -46,7 +65,8 @@ pub(crate) fn run(tasks: Receiver<WatchTask>, own: Sender<WatchTask>, msgs: Send
             None => tasks.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match task {
-            Ok(WatchTask::Watch(path)) => {
+            Ok(WatchTask::Scan(scan)) => {
+                let path = scan.path.clone();
                 // A parent folder replaces the watches of its subfolders.
                 roots.retain(|old| {
                     let inside = key(old).starts_with(key(&path));
@@ -60,6 +80,8 @@ pub(crate) fn run(tasks: Receiver<WatchTask>, own: Sender<WatchTask>, msgs: Send
                     eprintln!("{} is not watched: {error}", path.display());
                 }
                 roots.push(path);
+                // The channel only closes on shutdown.
+                let _ = scanner.send(scan);
             }
             Ok(WatchTask::Unwatch(path)) => {
                 let removed = key(&path);
