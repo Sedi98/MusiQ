@@ -25,7 +25,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 winresource = "0.1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_UI_WindowsAndMessaging"] }
 
 
 # cargo-deb paths are relative to this crate.
