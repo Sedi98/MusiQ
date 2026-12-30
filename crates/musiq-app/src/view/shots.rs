@@ -255,6 +255,10 @@ fn save_with(
     keys: &[Key],
 ) {
     let mut context = Context::new(theme);
+    // `MUSIQ_ONLY=a,b` renders only those shots.
+    if std::env::var("MUSIQ_ONLY").is_ok_and(|only| !only.split(',').any(|o| o == name)) {
+        return;
+    }
     let scale = std::env::var("MUSIQ_SCALE").map_or(1.0, |s| s.parse().unwrap());
     let mut target = Offscreen::with_fonts(size.0, size.1, scale, &crate::theme::fonts()).unwrap();
     let mut app = Shot(state, Vec::new());
@@ -310,6 +314,9 @@ fn save_with(
 #[test]
 #[ignore = "writes PNGs, needs MUSIQ_SHOTS"]
 fn shots() {
+    if let Ok(tag) = std::env::var("MUSIQ_LANG") {
+        crate::i18n::init(Some(&tag));
+    }
     let dir = PathBuf::from(std::env::var_os("MUSIQ_SHOTS").expect("MUSIQ_SHOTS"));
     let empty = || Event::Library(Arc::default());
     let full = |extra: Vec<Event>| {

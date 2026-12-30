@@ -1,5 +1,7 @@
 //! PlayerBar (§5).
 
+use crate::i18n::t;
+use crate::state::plural;
 use std::time::Duration;
 
 use cpui::{Align, IconName, Response, Side, Sizing, Style, Ui};
@@ -139,16 +141,16 @@ fn transport(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>, size: f
     };
     let lit = |on: bool| if on { theme.accent } else { theme.foreground };
     let button = IconButton::plain(lit(shuffle));
-    if button.show(ui, IconName::Shuffle, "Shuffle") {
+    if button.show(ui, IconName::Shuffle, t("shuffle")) {
         out.push(Command::SetShuffle(!shuffle));
     }
     let button = IconButton::plain(theme.foreground).enabled(has_track);
-    if button.show(ui, IconName::SkipBack, "Previous") {
+    if button.show(ui, IconName::SkipBack, t("previous")) {
         out.push(Command::Prev);
     }
     let (icon, label) = match playback {
-        PlaybackState::Playing | PlaybackState::Loading => (IconName::Pause, "Pause"),
-        PlaybackState::Stopped | PlaybackState::Paused => (IconName::Play, "Play"),
+        PlaybackState::Playing | PlaybackState::Loading => (IconName::Pause, t("pause")),
+        PlaybackState::Stopped | PlaybackState::Paused => (IconName::Play, t("play")),
     };
     let play = IconButton {
         size,
@@ -161,13 +163,13 @@ fn transport(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>, size: f
         out.push(Command::Toggle);
     }
     let button = IconButton::plain(theme.foreground).enabled(has_track);
-    if button.show(ui, IconName::SkipForward, "Next") {
+    if button.show(ui, IconName::SkipForward, t("next")) {
         out.push(Command::Next);
     }
     let (next, label) = match repeat {
-        Repeat::Off => (Repeat::All, "Repeat: off"),
-        Repeat::All => (Repeat::One, "Repeat: all"),
-        Repeat::One => (Repeat::Off, "Repeat: one track"),
+        Repeat::Off => (Repeat::All, t("repeat-off")),
+        Repeat::All => (Repeat::One, t("repeat-all")),
+        Repeat::One => (Repeat::Off, t("repeat-one")),
     };
     let button = IconButton {
         badge: (repeat == Repeat::One).then_some("1"),
@@ -253,7 +255,7 @@ fn volume(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             } else {
                 theme.foreground
             };
-            if IconButton::plain(color).show(ui, IconName::List, "Queue") {
+            if IconButton::plain(color).show(ui, IconName::List, t("page-queue")) {
                 state.toggle_page(Page::Queue);
                 state.queue_reveal = true;
                 ui.request_repaint();
@@ -266,14 +268,14 @@ fn volume(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             } else {
                 theme.foreground
             };
-            if IconButton::plain(color).show(ui, IconName::Info, "Now playing panel") {
+            if IconButton::plain(color).show(ui, IconName::Info, t("now-playing-panel")) {
                 state.prefs.panel = !state.prefs.panel;
                 ui.request_repaint();
             }
         }
         let (icon, label) = match value > 0.0 {
-            true => (IconName::Volume, "Mute"),
-            false => (IconName::VolumeOff, "Unmute"),
+            true => (IconName::Volume, t("mute")),
+            false => (IconName::VolumeOff, t("unmute")),
         };
         let button = IconButton::plain(theme.foreground).enabled(actual.is_some());
         if button.show(ui, icon, label)
@@ -302,7 +304,7 @@ fn sleep(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         Sleep::After(_) | Sleep::EndOfTrack => theme.accent,
     };
     let button = IconButton::plain(color).enabled(actual.is_some());
-    let (_, response) = button.show_response(ui, IconName::Moon, "Sleep timer");
+    let (_, response) = button.show_response(ui, IconName::Moon, t("sleep-timer"));
     let chosen = ui
         .popover(&response)
         .side(Side::Top)
@@ -311,16 +313,17 @@ fn sleep(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             let mut choice = current;
             let mut clicked = false;
             ui.column().gap(8).children(|ui| {
-                ui.text("Sleep timer").font_semibold();
-                clicked |= radio(ui, &mut choice, Sleep::Off, "Off").clicked();
+                ui.text(t("sleep-timer")).font_semibold();
+                clicked |= radio(ui, &mut choice, Sleep::Off, t("sleep-off")).clicked();
                 for minutes in SLEEP_MINUTES {
                     ui.key(minutes, |ui| {
                         let value = Sleep::After(Duration::from_secs(minutes * 60));
-                        let label = format!("{minutes} minutes");
+                        let label = plural(minutes as usize, "minute");
                         clicked |= radio(ui, &mut choice, value, label).clicked();
                     });
                 }
-                clicked |= radio(ui, &mut choice, Sleep::EndOfTrack, "End of this track").clicked();
+                clicked |=
+                    radio(ui, &mut choice, Sleep::EndOfTrack, t("sleep-end-of-track")).clicked();
             });
             if clicked {
                 ui.close_popover();
@@ -350,7 +353,7 @@ fn devices(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         None => theme.foreground,
     };
     let button = IconButton::plain(color);
-    let (clicked, response) = button.show_response(ui, IconName::Headphones, "Audio output");
+    let (clicked, response) = button.show_response(ui, IconName::Headphones, t("audio-output"));
     // The list is refreshed on open: a device may have been plugged in or removed.
     if clicked {
         out.push(Command::ListOutputDevices);
@@ -364,7 +367,7 @@ fn devices(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             let mut id = before.clone();
             let mut clicked = false;
             ui.column().gap(8).children(|ui| {
-                ui.text("Audio output").font_semibold();
+                ui.text(t("audio-output")).font_semibold();
                 for (i, (value, name)) in device_options(state).into_iter().enumerate() {
                     ui.key(i, |ui| {
                         clicked |= radio(ui, &mut id, value, name).clicked();

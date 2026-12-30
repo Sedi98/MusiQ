@@ -2,6 +2,7 @@
 
 mod app;
 mod collate;
+mod i18n;
 mod index;
 mod media;
 mod nav;
@@ -36,6 +37,7 @@ fn main() -> Result<(), cpui::Error> {
     };
     let prefs_file = Dirs::system().map(|dirs| dirs.config.join("ui.conf"));
     let prefs = prefs_file.as_deref().map(Prefs::load).unwrap_or_default();
+    i18n::init(prefs.language);
     let files = arguments();
     // A single file via "Open with": a PlayerBar-only window. The minimum size cannot
     // change later (cpui), so it is chosen at startup.

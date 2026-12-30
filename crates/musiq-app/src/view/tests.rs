@@ -200,7 +200,7 @@ fn repaints_are_requested_only_while_playing() {
         (PlaybackState::Stopped, false),
     ] {
         let mut window = Window::playing(playback);
-        for _ in 0..3 {
+        for _ in 0..4 {
             window.frame();
         }
         let out = window.frame();
@@ -586,7 +586,7 @@ fn a_library_chunk_during_a_scan_does_not_move_the_list() {
     let apply = |window: &mut Window, tracks: Vec<Track>| {
         let library = Event::Library(Arc::new(Library::new(tracks)));
         window.app.state.apply(library, Instant::now());
-        for _ in 0..3 {
+        for _ in 0..4 {
             window.frame();
         }
     };
@@ -1471,9 +1471,9 @@ fn playlist_row_buttons_act_on_that_row() {
 const PLAYLIST_HEART: f32 = 1186.0;
 
 /// The "Audio output" list in Settings.
-const DEVICE: (f32, f32) = (1092.0, 497.0);
+const DEVICE: (f32, f32) = (1092.0, 562.0);
 /// The third row of the opened list.
-const THIRD_DEVICE: (f32, f32) = (1092.0, 601.0);
+const THIRD_DEVICE: (f32, f32) = (1092.0, 666.0);
 
 #[test]
 fn an_output_device_is_chosen_in_the_settings() {
@@ -1504,8 +1504,10 @@ fn an_output_device_is_chosen_in_the_settings() {
 }
 
 /// The equalizer switch and the right side of the 31 Hz slider.
-const EQ_SWITCH: (f32, f32) = (1229.0, 566.0);
-const FIRST_BAND: (f32, f32) = (179.0, 660.0);
+const EQ_SWITCH: (f32, f32) = (1229.0, 631.0);
+const FIRST_BAND: (f32, f32) = (179.0, 625.0);
+/// The bands start below the fold: the page is scrolled by this much, the switch with them.
+const BANDS_SCROLL: f32 = 100.0;
 
 #[test]
 fn the_equalizer_is_switched_on_and_a_band_is_set_with_the_mouse() {
@@ -1514,6 +1516,15 @@ fn the_equalizer_is_switched_on_and_a_band_is_set_with_the_mouse() {
     window.click(EQ_SWITCH);
     assert!(window.app.state.prefs.equalizer);
     window.frame();
+    window.context.input.pointer = Some(FIRST_BAND);
+    window.context.input.scroll = BANDS_SCROLL;
+    window.frame();
+    window.context.input.scroll = 0.0;
+    // The scroll is animated.
+    for _ in 0..30 {
+        std::thread::sleep(Duration::from_millis(10));
+        window.frame();
+    }
     window.click(FIRST_BAND);
     let bands = window.app.state.prefs.bands;
     assert!(bands[0] > 6 && bands[1..] == [0; 9], "{bands:?}");
@@ -1521,7 +1532,7 @@ fn the_equalizer_is_switched_on_and_a_band_is_set_with_the_mouse() {
     window.acted();
     window.key(Key::Space);
     assert!(matches!(window.acted()[..], [Command::Toggle]));
-    window.click(EQ_SWITCH);
+    window.click((EQ_SWITCH.0, EQ_SWITCH.1 - BANDS_SCROLL));
     assert!(!window.app.state.prefs.equalizer);
     // The curve is kept when switched off.
     assert_eq!(window.app.state.prefs.bands, bands);
@@ -1952,4 +1963,60 @@ fn an_album_card_deletes_every_track_of_the_album() {
         matches!(&sent[..], [Command::DeleteTracks(tracks)] if *tracks == album),
         "{sent:?}"
     );
+}
+
+/// Changes the process-wide language, so it must not run with the tests that read
+/// English: `cargo test -p musiq-app the_language_is_chosen -- --ignored`.
+/// With `MUSIQ_SHOTS` the open list is written there.
+#[test]
+#[ignore = "changes the global language"]
+fn the_language_is_chosen_in_the_settings() {
+    let out = std::env::var_os("MUSIQ_SHOTS").map(std::path::PathBuf::from);
+    // "System default" and every language.
+    const LANGUAGES_ROWS: usize = crate::i18n::LANGUAGES.len() + 1;
+    for (size, select) in [((1280.0, 800.0), 1092.0), ((800.0, 500.0), 612.0)] {
+        let mut window = Window::sized(state(vec![Event::Library(library())]), 1.0, size);
+        window.app.state.page = Page::Settings;
+        window.frame();
+        window.frame();
+        let save = |window: &mut Window, name: &str| {
+            let Some(out) = &out else { return };
+            std::thread::sleep(Duration::from_millis(300));
+            window.frame();
+            window.frame();
+            let shot = window.target.snapshot();
+            let rgb = shot
+                .pixels
+                .iter()
+                .flat_map(|p| [(p >> 16) as u8, (p >> 8) as u8, *p as u8])
+                .collect();
+            image::RgbImage::from_raw(shot.width, shot.height, rgb)
+                .unwrap()
+                .save(out.join(format!("{name}-{}.png", size.0)))
+                .unwrap();
+        };
+        window.click((select, 240.0));
+        save(&mut window, "language-open");
+        // "System default", English, العربية, Azərbaycanca; the arrows start at the first row.
+        for _ in 0..4 {
+            window.key(Key::Down);
+        }
+        window.key(Key::Enter);
+        save(&mut window, "language-az");
+        assert_eq!(window.app.state.prefs.language, Some("az"));
+        assert_eq!(crate::i18n::t("page-settings"), "Parametrlər");
+        assert_eq!(Page::Settings.name(), "Parametrlər");
+        // The last row is reached from the keyboard and scrolled into view.
+        window.click((select, 240.0));
+        for _ in 0..LANGUAGES_ROWS {
+            window.key(Key::Down);
+        }
+        save(&mut window, "language-end");
+        window.key(Key::Enter);
+        assert_eq!(window.app.state.prefs.language, Some("zh-TW"));
+        window.click((select, 240.0));
+        window.key(Key::Down);
+        window.key(Key::Enter);
+        assert_eq!(window.app.state.prefs.language, None);
+    }
 }

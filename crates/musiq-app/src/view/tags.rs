@@ -1,5 +1,6 @@
 //! Dialog of the tag editor (§27).
 
+use crate::i18n::t;
 use cpui::Ui;
 use musiq_core::api::{Command, TagEdit};
 
@@ -27,8 +28,8 @@ pub fn dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         return;
     }
     let title = match form.album {
-        true => "Edit album tags",
-        false => "Edit tags",
+        true => t("edit-album-tags").trim_end_matches('…'),
+        false => t("edit-tags").trim_end_matches('…'),
     };
     let (mut save, mut cancel) = (false, false);
     ui.with_theme(theme::dialog(ui.theme()), |ui| {
@@ -49,9 +50,7 @@ pub fn dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
                 save |= row(ui, form, numbers);
             });
             if form.album {
-                ui.text("Only the fields you change will be written to all tracks.")
-                    .text_sm()
-                    .muted();
+                ui.text(t("tags-only-changed")).text_sm().muted();
             }
             if let Some(error) = &form.error {
                 let danger = ui.theme().danger;
@@ -59,10 +58,10 @@ pub fn dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             }
             ui.row().w_fill().gap(8).children(|ui| {
                 ui.spacer();
-                cancel = ui.button("Cancel").outline().response().clicked();
+                cancel = ui.button(t("cancel")).outline().response().clicked();
                 let label = match form.saving {
-                    true => "Saving…",
-                    false => "Save",
+                    true => t("saving"),
+                    false => t("save"),
                 };
                 save |= ui.button(label).primary().response().clicked();
             });
@@ -101,14 +100,14 @@ fn row(ui: &mut Ui<'_>, form: &mut TagForm, fields: &[usize]) -> bool {
         ui.row().w_fill().gap(8).items_center().children(|ui| {
             for (place, &at) in fields.iter().enumerate() {
                 if place == 0 {
-                    ui.text(LABELS[at]).w(LABEL).text_sm().muted();
+                    ui.text(t(LABELS[at])).w(LABEL).text_sm().muted();
                 } else {
-                    ui.text(LABELS[at]).text_sm().muted();
+                    ui.text(t(LABELS[at])).text_sm().muted();
                 }
                 let field = &mut form.fields[at];
                 let input = ui.text_input(&mut field.value);
                 let input = match field.mixed {
-                    true => input.placeholder("mixed"),
+                    true => input.placeholder(t("tags-mixed")),
                     false => input,
                 };
                 let input = if short {

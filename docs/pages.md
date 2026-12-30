@@ -465,6 +465,7 @@ Opened from the bottom of the sidebar. Works with an empty library too.
 
 ### Content
 - Appearance: System / Light / Dark.
+- Language: "System default" or one of 21 languages, each under its own name. The default is the system's first preferred language that is built in, else English. A change applies at once, without a restart. Arabic text reads right to left, but the layout is not mirrored.
 - Animations: the motion of the playing indicator. If the OS has disabled animation, there is no motion even when on.
 - Gapless playback: a switch, on by default. It has no effect if crossfade is on (label "Crossfade is on"). `Command::SetGapless`.
 - Volume normalization (ReplayGain): Off / Track / Album, default "Off". Files without a tag are measured in the background in any mode other than "Off" (the card shows "Analyzing: x / y", `Event::Analysis`); the files are not modified. `Command::SetReplayGain`.

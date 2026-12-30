@@ -15,6 +15,7 @@ Last updated: 2026-12-28
 | Ring buffer | rtrb | 0.4 | decoder → audio callback, lock-free |
 | Tags (metadata) | lofty | 0.26 | |
 | Single instance | cpui-desktop | 0.4.3 | same version as cpui; verified on Windows and WSLg, not on macOS |
+| Translations | cpui `i18n` feature (Fluent) | 0.4.3 | CLDR plural forms, language switch at run time; one `.ftl` per language, embedded in the binary |
 | Media keys | souvlaki | 0.9.3 | verified with SMTC on Windows; build only on Linux, macOS not verified |
 | Cover art | [image](https://github.com/image-rs/image) | 0.25 | only `jpeg`, `png`: decode, downscale, JPEG cache (64 MB) |
 | Resampling | rubato | 5.2 | FFT resampler, only when the file rate differs from the device rate |

@@ -11,18 +11,21 @@ use crate::state::{Drag, State};
 const SEEK_STEP: f32 = 5.0;
 const VOLUME_STEP: f32 = 0.05;
 
-/// The list in Settings.
+/// The list in Settings: keys and the message id of what they do.
 pub const HELP: [(&str, &str); 10] = [
-    ("Space", "Play / pause"),
-    (keys("Ctrl+→ / Ctrl+←", "Cmd+→ / Cmd+←"), "Next / previous"),
-    ("Shift+→ / Shift+←", "Seek 5 seconds forward / back"),
-    (keys("Ctrl+↑ / Ctrl+↓", "Cmd+↑ / Cmd+↓"), "Volume up / down"),
-    ("Ctrl+M", "Mute"),
-    (keys("Ctrl+S", "Cmd+S"), "Shuffle"),
-    (keys("Ctrl+R", "Cmd+R"), "Repeat mode"),
-    (keys("Ctrl+F", "Cmd+F"), "Search"),
-    (keys("Alt+←", "Cmd+["), "Back"),
-    ("Esc", "Clear search"),
+    ("Space", "help-play-pause"),
+    (
+        keys("Ctrl+→ / Ctrl+←", "Cmd+→ / Cmd+←"),
+        "help-next-previous",
+    ),
+    ("Shift+→ / Shift+←", "help-seek"),
+    (keys("Ctrl+↑ / Ctrl+↓", "Cmd+↑ / Cmd+↓"), "help-volume"),
+    ("Ctrl+M", "help-mute"),
+    (keys("Ctrl+S", "Cmd+S"), "help-shuffle"),
+    (keys("Ctrl+R", "Cmd+R"), "help-repeat"),
+    (keys("Ctrl+F", "Cmd+F"), "help-search"),
+    (keys("Alt+←", "Cmd+["), "help-back"),
+    ("Esc", "help-clear-search"),
 ];
 
 const fn keys(other: &'static str, mac: &'static str) -> &'static str {

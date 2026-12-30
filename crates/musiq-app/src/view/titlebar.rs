@@ -1,6 +1,7 @@
 //! The window's own title bar (§1). The OS frame is disabled
 //! (`main.rs`): dragging, double-click maximize and window buttons live here.
 
+use crate::i18n::t;
 use cpui::{Color, IconName, Rect, Response, Ui, Widget, accesskit::Role};
 
 pub const HEIGHT: f32 = 40.0;
@@ -29,7 +30,7 @@ fn buttons(ui: &mut Ui<'_>, mini: bool) {
         icon,
         hover: (theme.muted, theme.foreground),
     };
-    let minimize = ui.add(button("Minimize", IconName::Minus));
+    let minimize = ui.add(button(t("minimize"), IconName::Minus));
     if minimize.tab_stop(false).clicked() {
         ui.clear_focus();
         ui.minimize_window();
@@ -38,9 +39,9 @@ fn buttons(ui: &mut Ui<'_>, mini: bool) {
     if !mini {
         let maximized = ui.window_maximized();
         let (label, icon) = if maximized {
-            ("Restore", IconName::WindowRestore)
+            (t("restore"), IconName::WindowRestore)
         } else {
-            ("Maximize", IconName::WindowMaximize)
+            (t("maximize"), IconName::WindowMaximize)
         };
         // On Windows 11, hovering it opens Snap Layouts.
         let maximize = ui.add(button(label, icon)).maximize_button();
@@ -51,7 +52,7 @@ fn buttons(ui: &mut Ui<'_>, mini: bool) {
     }
     let close = WindowButton {
         hover: (theme.danger, theme.danger_foreground),
-        ..button("Close", IconName::Close)
+        ..button(t("close"), IconName::Close)
     };
     if ui.add(close).tab_stop(false).clicked() {
         ui.request_close();

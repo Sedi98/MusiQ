@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use musiq_core::api::{Library, TagEdit, TagFailure, Track, TrackId};
 
-use crate::state::plural;
+use crate::i18n::{message, t, tr};
+use crate::state::{count, plural};
 
 /// Order of the fields in the form.
 pub const TITLE: usize = 0;
@@ -16,15 +17,16 @@ pub const YEAR: usize = 5;
 pub const NUMBER: usize = 6;
 pub const DISC: usize = 7;
 
+/// Message ids of the field names.
 pub const LABELS: [&str; 8] = [
-    "Title",
-    "Artist",
-    "Album",
-    "Album artist",
-    "Genre",
-    "Year",
-    "Track #",
-    "Disc #",
+    "tag-title",
+    "tag-artist",
+    "tag-album",
+    "tag-album-artist",
+    "tag-genre",
+    "tag-year",
+    "tag-track-number",
+    "tag-disc-number",
 ];
 
 #[derive(Debug, Default, Clone)]
@@ -109,12 +111,12 @@ impl TagForm {
             Some(value) if value.len() <= 4 && value.bytes().all(|b| b.is_ascii_digit()) => {
                 Ok(value.parse().ok())
             }
-            Some(_) => Err("Year, track and disc number must be at most 4 digits."),
+            Some(_) => Err(t("tags-error-number")),
         };
         // The year has four digits: the scanner cannot read `99`.
         let year = number(YEAR)?;
         if year.is_some_and(|year| year != 0) && self.fields[YEAR].value.trim().len() != 4 {
-            return Err("Year must be 4 digits.");
+            return Err(t("tags-error-year"));
         }
         Ok(TagEdit {
             title: changed(TITLE),
@@ -147,18 +149,26 @@ fn read(track: &Track, at: usize) -> String {
 /// Text about the files that were not written.
 pub fn failure_text(written: usize, total: usize, failure: TagFailure) -> String {
     let reason = match failure {
-        TagFailure::Denied => "access denied",
-        TagFailure::Missing => "file not found",
-        TagFailure::DiskFull => "disk is full",
-        TagFailure::Busy => "file is open in another program",
-        TagFailure::Unsupported => "tags cannot be written to this file",
+        TagFailure::Denied => t("tags-reason-denied"),
+        TagFailure::Missing => t("tags-reason-missing"),
+        TagFailure::DiskFull => t("tags-reason-disk-full"),
+        TagFailure::Busy => t("tags-reason-busy"),
+        TagFailure::Unsupported => t("tags-reason-unsupported"),
     };
     if total == 1 {
-        format!("Could not write to the file: {reason}. The file is unchanged.")
+        tr!("tags-error-file", reason = reason)
     } else {
         let left = total - written;
-        let total = plural(total, "file");
-        let left = plural(left, "file");
-        format!("Wrote {written} of {total}. {left} unchanged: {reason}.")
+        let wrote = message("tags-wrote")
+            .arg("count", total)
+            .arg("n", count(total))
+            .arg("written", count(written))
+            .to_string();
+        let unchanged = message("tags-unchanged")
+            .arg("count", left)
+            .arg("n", count(left))
+            .arg("reason", reason)
+            .to_string();
+        format!("{wrote} {unchanged}")
     }
 }

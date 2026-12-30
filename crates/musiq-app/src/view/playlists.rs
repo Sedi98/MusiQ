@@ -1,5 +1,6 @@
 //! The "Playlists" page, name dialog, delete confirmation and M3U import.
 
+use crate::i18n::t;
 use std::sync::Arc;
 
 use cpui::{FileDialog, IconName, Sizing, Ui, accesskit::Role};
@@ -10,8 +11,8 @@ use crate::nav::Detail;
 use crate::state::{Naming, State, plural};
 use crate::theme;
 
-pub const MOST_PLAYED: &str = "Most played";
-pub const RECENT: &str = "Recently played";
+pub const MOST_PLAYED: &str = "most-played";
+pub const RECENT: &str = "recently-played";
 const NAME_DIALOG: &str = "playlist-name";
 const DELETE_DIALOG: &str = "playlist-delete";
 pub const M3U_DIALOG: &str = "m3u";
@@ -21,7 +22,7 @@ const LINE: f32 = 56.0;
 
 pub fn name(list: &Playlist) -> &str {
     if list.id == FAVORITES {
-        "Favorites"
+        t("favorites")
     } else {
         &list.name
     }
@@ -38,7 +39,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             ui.title(state.page.name());
             ui.spacer();
             let response = ui
-                .button("New playlist")
+                .button(t("new-playlist"))
                 .icon(IconName::Plus)
                 .primary()
                 .response();
@@ -46,10 +47,12 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
                 ui.clear_focus();
                 state.naming = Some(Naming::new(Arc::default()));
             }
-            let response = ui.button("Import M3U").outline().response();
+            let response = ui.button(t("import-m3u")).outline().response();
             if response.clicked() {
                 ui.clear_focus();
-                let mut dialog = FileDialog::open_files().filter("M3U", &["m3u", "m3u8"]);
+                let mut dialog = FileDialog::open_files()
+                    .title(t("import-m3u"))
+                    .filter("M3U", &["m3u", "m3u8"]);
                 if let Some(music) = dirs::audio_dir() {
                     dialog = dialog.directory(music);
                 }
@@ -65,12 +68,12 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
                 ui.key("most-played", |ui| {
                     let total = state.most_played.len();
                     let icon = IconName::Play;
-                    history(ui, state, Detail::MostPlayed, MOST_PLAYED, icon, total);
+                    history(ui, state, Detail::MostPlayed, t(MOST_PLAYED), icon, total);
                 });
                 ui.key("recent", |ui| {
                     let total = state.recently_played.len();
                     let icon = IconName::History;
-                    history(ui, state, Detail::RecentlyPlayed, RECENT, icon, total);
+                    history(ui, state, Detail::RecentlyPlayed, t(RECENT), icon, total);
                 });
             }
         }
@@ -190,13 +193,13 @@ fn menu(
             }
         };
         if !list.tracks.is_empty() {
-            item(ui, "Play", Action::Play);
-            item(ui, "Play next", Action::Next);
-            item(ui, "Add to queue", Action::Last);
+            item(ui, t("play"), Action::Play);
+            item(ui, t("play-next"), Action::Next);
+            item(ui, t("add-to-queue"), Action::Last);
         }
         if list.id != FAVORITES {
-            item(ui, "Rename", Action::Rename);
-            item(ui, "Delete", Action::Delete);
+            item(ui, t("rename"), Action::Rename);
+            item(ui, t("delete"), Action::Delete);
         }
         chosen
     });
@@ -218,6 +221,7 @@ fn menu(
 pub fn export(ui: &mut Ui<'_>, state: &mut State, list: &Playlist) {
     state.exporting = Some(list.id);
     let mut dialog = FileDialog::save_file()
+        .title(t("export-m3u"))
         .filter("M3U", &["m3u8", "m3u"])
         .file_name(file_name(name(list)));
     if let Some(music) = dirs::audio_dir() {
@@ -263,19 +267,19 @@ fn name_dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         ui.open_dialog(NAME_DIALOG);
     }
     let title = match naming.id {
-        Some(_) => "Rename",
-        None => "New playlist",
+        Some(_) => t("rename"),
+        None => t("new-playlist"),
     };
     let mut save = false;
     ui.with_theme(theme::dialog(ui.theme()), |ui| {
         ui.dialog(NAME_DIALOG).title(title).children(|ui| {
             let field = ui
                 .text_input(&mut naming.name)
-                .placeholder("Playlist name")
+                .placeholder(t("playlist-name"))
                 .autofocus()
                 .w_fill()
                 .response();
-            let button = ui.button("Save").primary().response();
+            let button = ui.button(t("save")).primary().response();
             save = field.submitted() || button.clicked();
         });
     });
@@ -304,10 +308,10 @@ fn delete_dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         ui.open_dialog(DELETE_DIALOG);
     }
     let confirmed = ui.with_theme(theme::dialog(ui.theme()), |ui| {
-        ui.alert_dialog(DELETE_DIALOG, "Delete playlist?")
-            .description("Music files are not deleted.")
-            .cancel("Cancel")
-            .confirm("Delete")
+        ui.alert_dialog(DELETE_DIALOG, t("delete-playlist-title"))
+            .description(t("delete-playlist-description"))
+            .cancel(t("cancel"))
+            .confirm(t("delete"))
             .danger()
             .confirmed()
     });

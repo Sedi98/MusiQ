@@ -14,7 +14,7 @@ repository = "https://github.com/Sedi98/MusiQ"
 musiq-core = { path = "crates/musiq-core" }
 dirs = "7"
 # cpui is young and its API may change, so the version is pinned (TECH.md).
-cpui = { version = "=0.4.3", features = ["jpeg"] }
+cpui = { version = "=0.4.3", features = ["jpeg", "i18n"] }
 # Single instance; same version as cpui.
 cpui-desktop = "=0.4.3"
 

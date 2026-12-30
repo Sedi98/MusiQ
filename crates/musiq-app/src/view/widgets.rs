@@ -1,6 +1,7 @@
 //! Buttons painted on a canvas: cpui's ready-made widgets give no separate icon
 //! color, round background or `selected` row.
 
+use crate::i18n::t;
 use std::fmt::Display;
 use std::hash::Hash;
 use std::ops::RangeInclusive;
@@ -253,12 +254,12 @@ impl Heart {
     /// `key` belongs to the track: no animation when the track changes or the list scrolls.
     pub fn show(self, ui: &mut Ui<'_>, key: impl Hash) -> bool {
         let target = if self.on { 1.0 } else { 0.0 };
-        let t = ui.animate_with(("heart", key), target, Motion::new(0.35));
-        let t = if self.motion { t } else { target };
+        let fill = ui.animate_with(("heart", key), target, Motion::new(0.35));
+        let fill = if self.motion { fill } else { target };
         let label = if self.on {
-            "Remove from Favorites"
+            t("favorite-remove")
         } else {
-            "Add to Favorites"
+            t("favorite-add")
         };
         let theme = ui.theme();
         let color = if self.enabled {
@@ -279,13 +280,13 @@ impl Heart {
                     p.rounded(Rect::new(0.0, 0.0, w, h), theme.radius, theme.muted);
                 }
                 let center = (w / 2.0, h / 2.0);
-                if t < 1.0 {
+                if fill < 1.0 {
                     let outline = heart(center, 1.0);
                     p.stroke_path(&outline, StrokeStyle::new(1.5), color);
                 }
-                if t > 0.0 {
+                if fill > 0.0 {
                     // Grows from the middle, overshoots a little and settles.
-                    let scale = t * (1.0 + 0.45 * (t * std::f32::consts::PI).sin());
+                    let scale = fill * (1.0 + 0.45 * (fill * std::f32::consts::PI).sin());
                     p.fill_path(&heart(center, scale), FillRule::NonZero, self.accent);
                 }
             },
@@ -325,7 +326,7 @@ pub fn more_button(ui: &mut Ui<'_>) -> (bool, Response) {
         32.0,
         32.0,
         Role::Button,
-        "Actions",
+        t("actions"),
         true,
         |p, hovered| {
             let (w, h) = p.size();

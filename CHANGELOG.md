@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- The interface is available in 21 languages. It follows the system's language; another one can be chosen in Settings.
+
 ### Fixed
 - Files added while a folder was being scanned, or just after, are no longer missed by folder watching.
 

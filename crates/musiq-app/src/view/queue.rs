@@ -1,5 +1,6 @@
 //! The "Queue" page: playback order; opened by the button on the PlayerBar.
 
+use crate::i18n::{t, tr};
 use cpui::{IconName, Sizing, Ui, accesskit::Role};
 use musiq_core::api::{Command, PlaybackState, TrackId};
 
@@ -17,10 +18,10 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         .items_center()
         .children(|ui| {
             ui.title(state.page.name());
-            ui.text(format_args!("{} waiting", count(waiting))).muted();
+            ui.text(tr!("waiting", n = count(waiting))).muted();
             ui.spacer();
             if waiting > 0 {
-                let response = ui.button("Clear upcoming").outline().response();
+                let response = ui.button(t("clear-upcoming")).outline().response();
                 if response.clicked() {
                     ui.clear_focus();
                     out.push(Command::ClearUpcoming);
@@ -28,14 +29,12 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
             }
         });
     let Some(library) = state.library.clone().filter(|_| !tracks.is_empty()) else {
-        ui.empty("Queue is empty")
+        ui.empty(t("queue-empty"))
             .icon(IconName::List)
-            .description("Play a song or choose \"Play next\" from the right-click menu.");
+            .description(t("queue-empty-description"));
         return;
     };
-    ui.text("Right-click a row to reorder or remove it.")
-        .text_sm()
-        .muted();
+    ui.text(t("queue-hint")).text_sm().muted();
     let playing = state.playback() == PlaybackState::Playing && state.motion();
     if playing {
         state.beat = ui.elapsed().as_secs_f32();
@@ -149,23 +148,23 @@ fn menu(
             }
         };
         if at != current {
-            item(ui, "Play now", Action::Play);
+            item(ui, t("play-now"), Action::Play);
             if at > current + 1 {
-                item(ui, "Move up", Action::Up);
+                item(ui, t("move-up"), Action::Up);
             }
             if at > current && at + 1 < length {
-                item(ui, "Move down", Action::Down);
+                item(ui, t("move-down"), Action::Down);
             }
-            item(ui, "Remove from queue", Action::Remove);
+            item(ui, t("remove-from-queue"), Action::Remove);
             ui.menu_separator();
         }
         if target.album.is_some() {
-            item(ui, "Go to album", Action::Album);
+            item(ui, t("go-to-album"), Action::Album);
         }
         if target.artist.is_some() {
-            item(ui, "Go to artist", Action::Artist);
+            item(ui, t("go-to-artist"), Action::Artist);
         }
-        item(ui, "Show in folder", Action::Reveal);
+        item(ui, t("show-in-folder"), Action::Reveal);
         chosen
     });
     let Some(chosen) = chosen else {

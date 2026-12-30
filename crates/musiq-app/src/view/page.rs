@@ -1,5 +1,6 @@
 //! Search field (§4), "← Back" (§10), empty states (§6) and choice of the open page.
 
+use crate::i18n::t;
 use cpui::{IconName, Key, Shortcut, Style, Ui};
 use musiq_core::api::Command;
 
@@ -74,7 +75,7 @@ fn back(ui: &mut Ui<'_>, state: &mut State) {
     if inner && !own && state.search.is_empty() {
         ui.key("back", |ui| {
             ui.row().w_fill().children(|ui| {
-                let response = ui.button("← Back").outline().response();
+                let response = ui.button(t("back")).outline().response();
                 if response.clicked() {
                     ui.clear_focus();
                     pressed = true;
@@ -115,7 +116,7 @@ fn search(ui: &mut Ui<'_>, state: &mut State, glass: &Glass) {
         ui.icon(IconName::Search).text_color(theme.muted_foreground);
         let input = ui
             .text_input(&mut state.search)
-            .placeholder("Search songs, albums, artists")
+            .placeholder(t("search-placeholder"))
             .w_fill()
             .unframed()
             .response();
@@ -130,7 +131,7 @@ fn search(ui: &mut Ui<'_>, state: &mut State, glass: &Glass) {
             .rounded(theme.radius_sm)
             .bg(glass.accent_soft)
             .children(|ui| {
-                ui.text("Library").text_sm();
+                ui.text(t("search-library")).text_sm();
             });
     });
 }
@@ -139,19 +140,15 @@ fn empty(ui: &mut Ui<'_>, content: Content) {
     let (icon, title, text) = match content {
         Content::NoFolders => (
             IconName::FolderPlus,
-            "Your library is empty",
-            "Add a folder that contains music.",
+            t("empty-library"),
+            t("empty-library-description"),
         ),
         Content::Scanning => (
             IconName::Search,
-            "Scanning folder",
-            "Songs will appear as they are found.",
+            t("scanning-folder"),
+            t("scanning-folder-description"),
         ),
-        Content::NoTracks => (
-            IconName::Music,
-            "No songs found",
-            "Add a folder with MP3, FLAC, AAC, OGG, Opus, WAV or AIFF files.",
-        ),
+        Content::NoTracks => (IconName::Music, t("no-songs"), t("no-songs-description")),
         Content::Loading | Content::Ready => return,
     };
     let empty = ui.empty(title).icon(icon).description(text);

@@ -1,6 +1,7 @@
 //! The "Now playing" panel on the right (docs/pages.md §26): cover and title stay
 //! put, the "Lyrics / About / Queue" tabs below take the remaining height.
 
+use crate::i18n::{t, tr};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,7 +14,7 @@ use super::tracks::{THUMB, cover, length};
 use super::widgets::{IconButton, pressable};
 use super::{ASIDE, menu, panel};
 use crate::nav::Detail;
-use crate::state::{AsideTab, Page, State, artist, count, plural, title};
+use crate::state::{AsideTab, Page, State, artist, count, counted, plural, title};
 use crate::theme::Glass;
 
 /// Inner padding of the panel.
@@ -70,7 +71,7 @@ fn header(ui: &mut Ui<'_>, state: &mut State, track: &Track) {
     let album = track.album_key().filter(|_| !state.is_guest(track.id));
     ui.row().w_fill().gap(4).items_center().children(|ui| {
         ui.column().w_fill().min_w(0).children(|ui| {
-            let name = track.album.as_deref().unwrap_or("Now playing");
+            let name = track.album.as_deref().unwrap_or_else(|| t("now-playing"));
             let enabled = album.is_some();
             if link(
                 ui,
@@ -85,11 +86,11 @@ fn header(ui: &mut Ui<'_>, state: &mut State, track: &Track) {
             }
         });
         let button = IconButton::plain(color);
-        if button.show(ui, IconName::Folder, "Show in folder") {
+        if button.show(ui, IconName::Folder, t("show-in-folder")) {
             menu::reveal(&track.path);
         }
         let button = IconButton::plain(color);
-        if button.show(ui, IconName::Close, "Close panel") {
+        if button.show(ui, IconName::Close, t("close-panel")) {
             state.prefs.panel = false;
             ui.request_repaint();
         }
@@ -161,14 +162,15 @@ fn tabs(ui: &mut Ui<'_>, state: &mut State) {
     let group = ui.row().w_fill().p(2).gap(2).rounded(theme.radius);
     group.bg(theme.muted).children(|ui| {
         for (tab, name) in [
-            (AsideTab::Lyrics, "Lyrics"),
-            (AsideTab::About, "About"),
-            (AsideTab::Queue, "Queue"),
+            (AsideTab::Lyrics, t("tab-lyrics")),
+            (AsideTab::About, t("tab-about")),
+            (AsideTab::Queue, t("tab-queue")),
         ] {
             let selected = state.aside_tab == tab;
-            ui.key(name, |ui| {
+            // Not keyed by the name: two translations may be equal.
+            ui.key(tab as u8, |ui| {
                 // The PlayerBar also has "Queue": the screen reader must tell them apart.
-                let label = format!("Tab: {name}");
+                let label = tr!("tab-label", name = name);
                 let paint = |p: &mut Painter<'_>, hovered: bool| {
                     let theme = *p.theme();
                     let (w, h) = p.size();
@@ -219,10 +221,8 @@ fn lyrics(ui: &mut Ui<'_>, state: &mut State, track: &Track, out: &mut Vec<Comma
                 .items_center()
                 .justify_center()
                 .children(|ui| {
-                    ui.text("No lyrics found for this song.").text_sm().muted();
-                    ui.text("Put a .lrc file with the same name next to it.")
-                        .text_sm()
-                        .muted();
+                    ui.text(t("no-lyrics")).text_sm().muted();
+                    ui.text(t("no-lyrics-hint")).text_sm().muted();
                 });
         }
         Lyrics::Plain(lines) => {
@@ -317,39 +317,39 @@ fn fact(ui: &mut Ui<'_>, name: &str, value: &str) {
 }
 
 fn about(ui: &mut Ui<'_>, state: &mut State, track: &Track) {
-    let mut credits = vec![("Artist", artist(track).to_owned())];
+    let mut credits = vec![(t("fact-artist"), artist(track).to_owned())];
     let mut facts: Vec<(&str, String)> = Vec::new();
     if let Some(year) = track.year {
-        facts.push(("Year", year.to_string()));
+        facts.push((t("fact-year"), year.to_string()));
     }
     if let Some(genre) = &track.genre {
-        facts.push(("Genre", genre.clone()));
+        facts.push((t("fact-genre"), genre.clone()));
     }
     if let Some(number) = track.number {
-        facts.push(("Track #", number.to_string()));
+        facts.push((t("fact-track-number"), number.to_string()));
     }
-    facts.push(("Duration", length(track.duration)));
+    facts.push((t("fact-duration"), length(track.duration)));
     if let Some(details) = details(state, track) {
         credits.extend(
             [
-                ("Composer", &details.composer),
-                ("Lyricist", &details.lyricist),
-                ("Producer", &details.producer),
-                ("Label", &details.label),
+                (t("fact-composer"), &details.composer),
+                (t("fact-lyricist"), &details.lyricist),
+                (t("fact-producer"), &details.producer),
+                (t("fact-label"), &details.label),
             ]
             .into_iter()
             .filter_map(|(role, name)| Some((role, name.clone()?))),
         );
         let rows = [
             (
-                "Format",
+                t("fact-format"),
                 [
                     details.format.clone(),
                     details.bitrate.map(|n| format!("{n} kbit/s")),
                 ],
             ),
             (
-                "Audio",
+                t("fact-audio"),
                 [details.sample_rate.map(khz), details.channels.map(channels)],
             ),
         ];
@@ -360,12 +360,12 @@ fn about(ui: &mut Ui<'_>, state: &mut State, track: &Track) {
             }
         }
         if let Some(size) = details.size {
-            facts.push(("Size", megabytes(size)));
+            facts.push((t("fact-size"), megabytes(size)));
         }
     }
     let played = state.most_played.iter().find(|(id, _)| *id == track.id);
     if let Some(&(_, times)) = played {
-        facts.push(("Plays", count(times as usize)));
+        facts.push((t("fact-plays"), count(times as usize)));
     }
     let listed = !state.is_guest(track.id);
     if let Some(index) = state.index().filter(|_| listed)
@@ -377,10 +377,10 @@ fn about(ui: &mut Ui<'_>, state: &mut State, track: &Track) {
             plural(found.tracks.len(), "song"),
             plural(found.albums.len(), "album")
         );
-        facts.push(("By this artist", line));
+        facts.push((t("fact-by-artist"), line));
     }
     if let Some(file) = track.path.file_name() {
-        facts.push(("File", file.to_string_lossy().into_owned()));
+        facts.push((t("fact-file"), file.to_string_lossy().into_owned()));
     }
     let line = ui.theme().border;
     let area = ui.scroll().w_fill().h_fill().gap(8).scrollbar_gutter();
@@ -405,9 +405,9 @@ fn khz(hz: u32) -> String {
 
 fn channels(n: u8) -> String {
     match n {
-        1 => "Mono".to_owned(),
-        2 => "Stereo".to_owned(),
-        n => format!("{n} channels"),
+        1 => t("channels-mono").to_owned(),
+        2 => t("channels-stereo").to_owned(),
+        n => counted("channels-other", n.into()),
     }
 }
 
@@ -424,16 +424,16 @@ fn queue(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     ui.column().w_fill().h_fill().gap(4).children(|ui| {
         ui.row().w_fill().gap(8).items_center().children(|ui| {
             ui.row().w_fill().children(|ui| {
-                ui.text(format_args!("{} waiting", count(waiting.len())))
+                ui.text(tr!("waiting", n = count(waiting.len())))
                     .text_sm()
                     .muted();
             });
-            // Its width is close to the text so it sits against the right edge.
-            ui.row().w(84).justify_end().children(|ui| {
+            // Fixed, wide enough for the longest translation; the text is right-aligned.
+            ui.row().w(140).justify_end().children(|ui| {
                 let weight = FontWeight::SEMIBOLD;
                 if link(
                     ui,
-                    "Open queue",
+                    t("open-queue"),
                     accent,
                     (13.0, weight),
                     true,
@@ -475,7 +475,7 @@ fn queue(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
                                 ui.text(artist(track)).w_fill().truncate().text_sm().muted();
                             });
                         });
-                    let label = format!("Play: {}", title(track));
+                    let label = tr!("play-track", title = title(track).to_string());
                     let paint = |p: &mut Painter<'_>, hovered: bool| {
                         if hovered {
                             let (w, h) = p.size();

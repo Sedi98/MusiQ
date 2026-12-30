@@ -1,11 +1,12 @@
 //! File and folder notices (§8, §17) and the device error bar (§9).
 
+use crate::i18n::{message, t, tr};
 use cpui::{IconName, Style, Ui};
 use musiq_core::api::Command;
 
 use super::widgets::IconButton;
 use super::{GAP, PLAYER_BAR, panel};
-use crate::state::{State, Toast, count, plural, title};
+use crate::state::{State, Toast, count, counted, title};
 use crate::theme::Glass;
 
 pub const DEVICE_BAND: f32 = 56.0;
@@ -22,14 +23,14 @@ pub fn device(ui: &mut Ui<'_>, glass: &Glass, out: &mut Vec<Command>) {
     ui.container(style).children(|ui| {
         ui.icon(IconName::Warning).size(20).text_color(theme.danger);
         ui.column().w_fill().children(|ui| {
-            ui.text("Audio device is not working")
+            ui.text(t("audio-device-failed"))
                 .font_semibold()
                 .text_color(theme.danger);
-            ui.text("Playback stopped. Check the device and try again.")
+            ui.text(t("audio-device-failed-description"))
                 .text_sm()
                 .truncate();
         });
-        if ui.button("Try again").clicked() {
+        if ui.button(t("try-again")).clicked() {
             out.push(Command::Toggle);
         }
     });
@@ -46,51 +47,49 @@ pub fn toast(ui: &mut Ui<'_>, state: &mut State) {
                 .as_ref()
                 .and_then(|library| library.track(*track))
                 .map(title)
-                .unwrap_or_else(|| "Track".into());
+                .unwrap_or_else(|| t("track-fallback").into());
             let text = match skipped {
-                Some(true) => format!("“{name}”: skipped to the next track."),
+                Some(true) => tr!("file-skipped", name = name.to_string()),
                 _ => format!("“{name}”"),
             };
-            ("Could not read file", text)
+            (t("file-unreadable"), text)
         }
         Toast::Imported { found, total } => {
             let heading = if *found > 0 {
-                "Playlist imported"
+                t("playlist-imported")
             } else {
-                "Playlist not imported"
+                t("playlist-not-imported")
             };
-            let found = count(*found);
-            let total = plural(*total, "track");
-            (heading, format!("Found {found} of {total}."))
+            let text = message("found-tracks")
+                .arg("count", *total)
+                .arg("n", count(*total))
+                .arg("found", count(*found))
+                .to_string();
+            (heading, text)
         }
-        Toast::Exported(Some(tracks)) => (
-            "Playlist exported",
-            format!("Exported {}.", plural(*tracks, "track")),
-        ),
-        Toast::Tags(text) => ("Tags not written", text.clone()),
+        Toast::Exported(Some(tracks)) => {
+            (t("playlist-exported"), counted("exported-tracks", *tracks))
+        }
+        Toast::Tags(text) => (t("tags-not-written"), text.clone()),
         Toast::Exported(None) => (
-            "Playlist not exported",
-            "The file was not written. Choose another name or location.".to_owned(),
+            t("playlist-not-exported"),
+            t("playlist-not-exported-description").to_owned(),
         ),
-        Toast::AllFailed => (
-            "Could not read file",
-            "No track could be played. Check the files.".to_owned(),
-        ),
+        Toast::AllFailed => (t("file-unreadable"), t("all-failed").to_owned()),
         Toast::NotDeleted { failed, total } => {
             let text = if *total == 1 {
-                "The file is still there. It cannot be deleted from a drive without a trash or while another program is using it."
-                    .to_owned()
+                t("file-not-deleted-description").to_owned()
             } else {
-                let (total, failed) = (count(*total), count(*failed));
-                format!("{failed} of {total} files could not be deleted.")
+                message("files-not-deleted")
+                    .arg("count", *total)
+                    .arg("n", count(*total))
+                    .arg("failed", count(*failed))
+                    .to_string()
             };
-            ("File not deleted", text)
+            (t("file-not-deleted"), text)
         }
         // The path is on its own line: a long path without spaces does not wrap, it is cut.
-        Toast::Nested { .. } => (
-            "Folder not added",
-            "This folder is inside a folder you already added:".to_owned(),
-        ),
+        Toast::Nested { .. } => (t("folder-not-added"), t("folder-nested").to_owned()),
     };
 
     let parent = match toast {
@@ -139,7 +138,7 @@ pub fn toast(ui: &mut Ui<'_>, state: &mut State) {
             icon_size: 14.0,
             ..IconButton::plain(theme.muted_foreground)
         };
-        close = button.show(ui, IconName::Close, "Close");
+        close = button.show(ui, IconName::Close, t("close"));
     });
     if close {
         state.toast = None;

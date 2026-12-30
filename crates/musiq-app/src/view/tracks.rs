@@ -1,5 +1,6 @@
 //! Track list (docs/pages.md §10, §12): a virtual table with 48 px rows.
 
+use crate::i18n::t;
 use std::time::Duration;
 
 use cpui::{
@@ -63,17 +64,28 @@ pub fn songs(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     // A column and its sort key.
     let mut shown = vec![
         (TableColumn::new("#").w(48), None),
-        (TableColumn::new("Title").w_fill(), Some(SortBy::Title)),
-        (TableColumn::new("Artist").w_fill(), Some(SortBy::Artist)),
+        (
+            TableColumn::new(t("column-title")).w_fill(),
+            Some(SortBy::Title),
+        ),
+        (
+            TableColumn::new(t("column-artist")).w_fill(),
+            Some(SortBy::Artist),
+        ),
     ];
     if wide {
-        shown.push((TableColumn::new("Album").w_fill(), Some(SortBy::Album)));
+        shown.push((
+            TableColumn::new(t("column-album")).w_fill(),
+            Some(SortBy::Album),
+        ));
     }
     if wide {
-        let year = TableColumn::new("Year").w(64).align(Align::End);
+        let year = TableColumn::new(t("column-year")).w(64).align(Align::End);
         shown.push((year, Some(SortBy::Year)));
     }
-    let duration = TableColumn::new("Duration").w(80).align(Align::End);
+    let duration = TableColumn::new(t("column-duration"))
+        .w(80)
+        .align(Align::End);
     shown.push((duration, Some(SortBy::Duration)));
     shown.push((TableColumn::new("").w(ACTIONS), None));
     let columns: Vec<_> = shown
@@ -293,7 +305,7 @@ fn table_theme(theme: Theme) -> Theme {
 pub(super) fn equalizer(ui: &mut Ui<'_>, beat: f32, color: Color) {
     ui.canvas(14, 14)
         .aria_role(Role::Image)
-        .aria_label("Playing")
+        .aria_label(t("playing"))
         .paint(|p| {
             // Period and offset of each bar (docs/mockup.html `.eq`).
             for (i, (period, shift)) in [(0.9, 0.0), (0.6, 0.4), (0.75, 0.2)]

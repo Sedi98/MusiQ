@@ -1,5 +1,6 @@
 //! Right-click menu of a track, album and artist.
 
+use crate::i18n::{t, tr};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,7 +9,7 @@ use musiq_core::api::{Command, FAVORITES, TrackId};
 
 use super::widgets::{Heart, more_button};
 use crate::nav::Detail;
-use crate::state::{Naming, State, plural, title};
+use crate::state::{Naming, State, counted, title};
 use crate::tag_form::TagForm;
 use crate::theme;
 
@@ -113,22 +114,26 @@ fn items(ui: &mut Ui<'_>, state: &State, target: &Target) -> Option<Action> {
             chosen = Some(action);
         }
     };
-    item(ui, IconName::Play, "Play", Action::Play);
-    item(ui, IconName::SkipForward, "Play next", Action::Next);
-    item(ui, IconName::List, "Add to queue", Action::Last);
+    item(ui, IconName::Play, t("play"), Action::Play);
+    item(ui, IconName::SkipForward, t("play-next"), Action::Next);
+    item(ui, IconName::List, t("add-to-queue"), Action::Last);
     ui.menu_separator();
     if let Some(track) = target.track {
         let text = if state.favorite(track) {
-            "Remove from Favorites"
+            t("favorite-remove")
         } else {
-            "Add to Favorites"
+            t("favorite-add")
         };
         item(ui, IconName::Heart, text, Action::Favorite);
     }
     let mut added = None;
     let lists = state.playlists.clone();
     let mut playlists = |ui: &mut Ui<'_>| {
-        if ui.menu_item("New playlist…").icon(IconName::Plus).clicked() {
+        if ui
+            .menu_item(t("new-playlist-menu"))
+            .icon(IconName::Plus)
+            .clicked()
+        {
             added = Some(Action::NewList);
         }
         let own = lists.len() - 1;
@@ -149,41 +154,46 @@ fn items(ui: &mut Ui<'_>, state: &State, target: &Target) -> Option<Action> {
         });
     };
     if !target.guest {
-        ui.submenu("Add to playlist")
+        ui.submenu(t("add-to-playlist"))
             .icon(IconName::Plus)
             .children(&mut playlists);
     }
     if let Some((_, at)) = target.entry {
         if at > 0 {
-            item(ui, IconName::ArrowUp, "Move up", Action::Up);
+            item(ui, IconName::ArrowUp, t("move-up"), Action::Up);
         }
-        item(ui, IconName::ArrowDown, "Move down", Action::Down);
-        item(ui, IconName::Trash, "Remove from playlist", Action::Remove);
+        item(ui, IconName::ArrowDown, t("move-down"), Action::Down);
+        item(
+            ui,
+            IconName::Trash,
+            t("remove-from-playlist"),
+            Action::Remove,
+        );
     }
     if target.album.is_some() || target.artist.is_some() || target.file.is_some() {
         ui.menu_separator();
     }
     if target.album.is_some() {
-        item(ui, IconName::Music, "Go to album", Action::Album);
+        item(ui, IconName::Music, t("go-to-album"), Action::Album);
     }
     if target.artist.is_some() {
-        item(ui, IconName::User, "Go to artist", Action::Artist);
+        item(ui, IconName::User, t("go-to-artist"), Action::Artist);
     }
     if target.file.is_some() {
-        item(ui, IconName::Folder, "Show in folder", Action::Reveal);
+        item(ui, IconName::Folder, t("show-in-folder"), Action::Reveal);
     }
     // A track row has `track`, an album card only `album`.
     if !target.guest {
         if target.track.is_some() {
-            item(ui, IconName::Edit, "Edit tags…", Action::Edit);
+            item(ui, IconName::Edit, t("edit-tags"), Action::Edit);
         } else if target.album.is_some() {
-            item(ui, IconName::Edit, "Edit album tags…", Action::Edit);
+            item(ui, IconName::Edit, t("edit-album-tags"), Action::Edit);
         }
     }
     let delete = match (target.track, &target.album) {
         _ if target.guest => None,
-        (Some(_), _) => Some("Delete from computer…"),
-        (None, Some(_)) => Some("Delete album from computer…"),
+        (Some(_), _) => Some(t("delete-from-computer")),
+        (None, Some(_)) => Some(t("delete-album-from-computer")),
         (None, None) => None,
     };
     if let Some(text) = delete {
@@ -311,25 +321,25 @@ pub(super) fn delete_dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Co
                 .as_deref()
                 .and_then(|library| library.track(id))
                 .map(title)
-                .unwrap_or_else(|| "Track".into());
+                .unwrap_or_else(|| t("track-fallback").into());
             (
-                "Delete song?".to_owned(),
-                format!(
-                    "The file “{}” will be moved to the trash.",
-                    shortened(&name)
+                t("delete-song-title").to_owned(),
+                tr!(
+                    "delete-song-description",
+                    name = shortened(&name).to_string()
                 ),
             )
         }
         _ => (
-            format!("Delete {}?", plural(tracks.len(), "song")),
-            "The files will be moved to the trash.".to_owned(),
+            counted("delete-songs-title", tracks.len()),
+            t("delete-songs-description").to_owned(),
         ),
     };
     let confirmed = ui.with_theme(theme::dialog(ui.theme()), |ui| {
         ui.alert_dialog(DELETE_DIALOG, &heading)
             .description(&text)
-            .cancel("Cancel")
-            .confirm("Delete")
+            .cancel(t("cancel"))
+            .confirm(t("delete"))
             .danger()
             .confirmed()
     });

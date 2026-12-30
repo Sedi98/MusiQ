@@ -5,6 +5,7 @@
 //! In a stack, what is declared later is on top: text and images swallow clicks
 //! of the widget below, so the canvas of a card or row comes after its content.
 
+use crate::i18n::{t, tr};
 use std::sync::Arc;
 
 use cpui::{IconName, Key, Sizing, Style, Ui, accesskit::Role};
@@ -15,7 +16,7 @@ use super::tracks::{BEAT, ROW, THUMB, beside, cover, equalizer, length, narrow};
 use super::widgets::{IconButton, pressable_response};
 use crate::index::{Found, Index, disc};
 use crate::nav::{Detail, ViewState};
-use crate::state::{Naming, Page, State, artist, count, plural, title};
+use crate::state::{Naming, Page, State, artist, count, counted, plural, title};
 
 /// Minimum card width and gap between cards.
 const CARD: f32 = 150.0;
@@ -143,8 +144,8 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     let listing = if searching {
         let Some(found) = state.found() else { return };
         if found.is_empty() {
-            let text = format!("No results for “{}”.", state.search.trim());
-            ui.empty("Nothing found")
+            let text = tr!("no-results-for", query = state.search.trim());
+            ui.empty(t("nothing-found"))
                 .icon(IconName::Search)
                 .description(text);
             return;
@@ -161,10 +162,10 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
         };
         let Some(listing) = listing else {
             let text = match detail {
-                Detail::Album(_) => "This album is not in the library",
-                Detail::Artist(_) => "This artist is not in the library",
-                Detail::Genre(_) => "This genre is not in the library",
-                Detail::Playlist(_) => "This playlist does not exist",
+                Detail::Album(_) => t("album-not-found"),
+                Detail::Artist(_) => t("artist-not-found"),
+                Detail::Genre(_) => t("genre-not-found"),
+                Detail::Playlist(_) => t("playlist-not-found"),
                 // Always built, even when empty.
                 Detail::MostPlayed | Detail::RecentlyPlayed => return,
             };
@@ -290,10 +291,13 @@ fn key(listing: &Listing, row: usize) -> (u8, usize) {
 fn section(ui: &mut Ui<'_>, state: &mut State, index: &Index, per_row: usize) -> Option<Listing> {
     let mut listing = Listing::default();
     let (heading, total) = match state.page {
-        Page::Home => ("Recently added", None),
-        Page::Albums => ("Albums", Some(plural(index.albums.len(), "album"))),
-        Page::Genres => ("Genres", Some(plural(index.genres.len(), "genre"))),
-        _ => ("Artists", Some(plural(index.artists.len(), "artist"))),
+        Page::Home => (t("recently-added"), None),
+        Page::Albums => (t("page-albums"), Some(plural(index.albums.len(), "album"))),
+        Page::Genres => (t("page-genres"), Some(plural(index.genres.len(), "genre"))),
+        _ => (
+            t("page-artists"),
+            Some(plural(index.artists.len(), "artist")),
+        ),
     };
     ui.row()
         .w_fill()
@@ -321,11 +325,11 @@ fn section(ui: &mut Ui<'_>, state: &mut State, index: &Index, per_row: usize) ->
     }
     if index.albums.is_empty() {
         let empty = ui
-            .empty("No albums")
+            .empty(t("no-albums"))
             .icon(IconName::Music)
-            .description("Your songs have no album tags.");
+            .description(t("no-albums-description"));
         empty.children(|ui| {
-            let response = ui.button("All songs").primary().response();
+            let response = ui.button(t("page-songs")).primary().response();
             if response.clicked() {
                 ui.clear_focus();
                 state.open_section(Page::Songs);
@@ -390,10 +394,10 @@ fn artist_page(index: &Index, at: usize, per_row: usize) -> Listing {
     };
     listing.items.push(Item::ArtistHead(at));
     if !artist.albums.is_empty() {
-        listing.items.push(Item::Title("Albums", None));
+        listing.items.push(Item::Title(t("page-albums"), None));
         listing.cards(&artist.albums, per_row);
     }
-    listing.items.push(Item::Title("Songs", None));
+    listing.items.push(Item::Title(t("songs"), None));
     listing.tracks(artist.tracks.clone());
     listing
 }
@@ -404,10 +408,10 @@ fn genre_page(index: &Index, at: usize, per_row: usize) -> Listing {
     listing.columns.year = true;
     listing.items.push(Item::GenreHead(at));
     if !genre.albums.is_empty() {
-        listing.items.push(Item::Title("Albums", None));
+        listing.items.push(Item::Title(t("page-albums"), None));
         listing.cards(&genre.albums, per_row);
     }
-    listing.items.push(Item::Title("Songs", None));
+    listing.items.push(Item::Title(t("songs"), None));
     listing.tracks(genre.tracks.clone());
     listing
 }
@@ -450,7 +454,9 @@ fn results(found: &Found, view: &ViewState, per_row: usize) -> Listing {
     listing.items.push(Item::ResultsHead);
     if !found.artists.is_empty() {
         let total = found.artists.len();
-        listing.items.push(Item::Title("Artists", Some(total)));
+        listing
+            .items
+            .push(Item::Title(t("page-artists"), Some(total)));
         let shown = if view.all_artists { total } else { FIRST };
         let artists = found.artists.iter().take(shown);
         listing.items.extend(artists.map(|&at| Item::Artist(at)));
@@ -460,7 +466,9 @@ fn results(found: &Found, view: &ViewState, per_row: usize) -> Listing {
     }
     if !found.albums.is_empty() {
         let total = found.albums.len();
-        listing.items.push(Item::Title("Albums", Some(total)));
+        listing
+            .items
+            .push(Item::Title(t("page-albums"), Some(total)));
         let shown = if view.all_albums {
             total
         } else {
@@ -474,7 +482,7 @@ fn results(found: &Found, view: &ViewState, per_row: usize) -> Listing {
     if !found.songs.is_empty() {
         listing
             .items
-            .push(Item::Title("Songs", Some(found.songs.len())));
+            .push(Item::Title(t("songs"), Some(found.songs.len())));
         listing.tracks(found.songs.clone());
     }
     listing
@@ -510,10 +518,10 @@ impl Frame<'_> {
                 self.group_head(ui, &genre.name, genre.albums.len(), &genre.tracks);
             }
             Item::PlaylistHead(id) => self.playlist_head(ui, id),
-            Item::MostPlayedHead => self.history_head(ui, super::playlists::MOST_PLAYED),
-            Item::RecentHead => self.history_head(ui, super::playlists::RECENT),
+            Item::MostPlayedHead => self.history_head(ui, t(super::playlists::MOST_PLAYED)),
+            Item::RecentHead => self.history_head(ui, t(super::playlists::RECENT)),
             Item::ResultsHead => {
-                let text = format!("Results for “{}”", self.state.search.trim());
+                let text = tr!("results-for", query = self.state.search.trim());
                 ui.row().w_fill().pt(4).children(|ui| {
                     ui.title(text).w_fill().truncate();
                 });
@@ -568,13 +576,15 @@ impl Frame<'_> {
             Item::Columns => self.header(ui),
             Item::Disc(n) => {
                 ui.row().w_fill().px(8).pt(12).pb(4).children(|ui| {
-                    ui.text(format_args!("Disc {n}")).text_sm().font_semibold();
+                    ui.text(tr!("disc", n = n.to_string()))
+                        .text_sm()
+                        .font_semibold();
                 });
             }
             Item::Track(at) => self.track(ui, at),
             Item::ShowAll(section) => {
                 ui.row().w_fill().py(4).children(|ui| {
-                    let response = ui.button("Show all").outline().response();
+                    let response = ui.button(t("show-all")).outline().response();
                     if response.clicked() {
                         ui.clear_focus();
                         match section {
@@ -600,14 +610,14 @@ impl Frame<'_> {
             radius: 20.0,
             ..IconButton::plain(theme.accent_foreground)
         };
-        if button.show(ui, IconName::Play, "Play") {
+        if button.show(ui, IconName::Play, t("play")) {
             self.play(tracks.clone(), 0);
         }
     }
 
     /// Turns shuffle on and starts from a random track.
     fn shuffle_button(&mut self, ui: &mut Ui<'_>, tracks: &Arc<[TrackId]>) {
-        let response = ui.button("Shuffle").icon(IconName::Shuffle).outline();
+        let response = ui.button(t("shuffle")).icon(IconName::Shuffle).outline();
         if response.response().clicked() && !tracks.is_empty() {
             ui.clear_focus();
             let seed = std::time::UNIX_EPOCH
@@ -649,9 +659,9 @@ impl Frame<'_> {
                     }
                     let minutes = album.duration.as_secs().div_ceil(60);
                     let mut summary = format!(
-                        "{} · {} min",
+                        "{} · {}",
                         plural(album.tracks.len(), "track"),
-                        count(minutes as usize)
+                        tr!("minutes-short", n = count(minutes as usize))
                     );
                     // With a reissue mixed in, the album's year is the oldest.
                     let library = self.state.library.as_deref();
@@ -704,10 +714,7 @@ impl Frame<'_> {
             });
             self.back(back);
             if tracks.is_empty() {
-                ui.text(
-                    "A track appears here once you have played half of it (4 minutes at most).",
-                )
-                .muted();
+                ui.text(t("history-hint")).muted();
             }
         });
     }
@@ -718,11 +725,11 @@ impl Frame<'_> {
         };
         let mut summary = plural(list.tracks.len(), "track");
         if list.missing > 0 {
-            let missing = plural(list.missing, "track");
-            summary += &format!(" · {missing} not in the library");
+            let missing = counted("not-in-library", list.missing);
+            summary += &format!(" · {missing}");
         }
         // On a narrow page four buttons squeeze the name: they move to their own row.
-        let stacked = id != FAVORITES && ui.window_size().0 - beside(self.state) < 850.0;
+        let stacked = id != FAVORITES && ui.window_size().0 - beside(self.state) < 1000.0;
         let name = super::playlists::name(&list);
         // A list row places children side by side: the hint goes below the header.
         ui.column().w_fill().children(|ui| {
@@ -731,7 +738,7 @@ impl Frame<'_> {
                     self.play_button(ui, &list.tracks);
                 }
                 if id != FAVORITES {
-                    let rename = ui.button("Rename").icon(IconName::Edit).outline();
+                    let rename = ui.button(t("rename")).icon(IconName::Edit).outline();
                     if rename.response().clicked() {
                         ui.clear_focus();
                         self.state.naming = Some(Naming::rename(&list));
@@ -739,14 +746,14 @@ impl Frame<'_> {
                 }
                 // Missing tracks are written too.
                 if !list.tracks.is_empty() || list.missing > 0 {
-                    let export = ui.button("Export M3U").icon(IconName::Share).outline();
+                    let export = ui.button(t("export-m3u")).icon(IconName::Share).outline();
                     if export.response().clicked() {
                         ui.clear_focus();
                         super::playlists::export(ui, self.state, &list);
                     }
                 }
                 if id != FAVORITES {
-                    let delete = ui.button("Delete").icon(IconName::Trash).outline();
+                    let delete = ui.button(t("delete")).icon(IconName::Trash).outline();
                     if delete.response().clicked() {
                         ui.clear_focus();
                         self.state.deleting = Some(id);
@@ -755,8 +762,7 @@ impl Frame<'_> {
             });
             self.back(back);
             if list.tracks.is_empty() {
-                ui.text("Right-click a song to add it to the playlist.")
-                    .muted();
+                ui.text(t("add-to-playlist-hint")).muted();
             }
         });
     }
@@ -821,7 +827,7 @@ impl Frame<'_> {
                         radius: 20.0,
                         ..IconButton::plain(theme.accent_foreground)
                     };
-                    if button.show(ui, IconName::Play, "Play album") {
+                    if button.show(ui, IconName::Play, t("play-album")) {
                         self.play(album.tracks.clone(), 0);
                     }
                 });
@@ -891,25 +897,25 @@ impl Frame<'_> {
                 ui.row().w(NUMBER).children(|ui| {
                     ui.text("#").text_sm().muted();
                 });
-                heading(ui, "Title");
+                heading(ui, t("column-title"));
                 if columns.artist {
-                    heading(ui, "Artist");
+                    heading(ui, t("column-artist"));
                 }
                 if columns.album {
-                    heading(ui, "Album");
+                    heading(ui, t("column-album"));
                 }
                 if columns.plays {
                     ui.row().w(PLAYS).justify_end().children(|ui| {
-                        ui.text("Plays").text_sm().muted();
+                        ui.text(t("column-plays")).text_sm().muted();
                     });
                 }
                 if columns.year {
                     ui.row().w(YEAR).justify_end().children(|ui| {
-                        ui.text("Year").text_sm().muted();
+                        ui.text(t("column-year")).text_sm().muted();
                     });
                 }
                 ui.row().w(DURATION).justify_end().children(|ui| {
-                    ui.text("Duration").text_sm().muted();
+                    ui.text(t("column-duration")).text_sm().muted();
                 });
                 ui.row().w(BUTTONS).children(|_| {});
             });
@@ -1071,7 +1077,7 @@ fn head(
 ) -> bool {
     let mut back = false;
     let mut title = |ui: &mut Ui<'_>| {
-        if ui.button("← Back").outline().response().clicked() {
+        if ui.button(t("back")).outline().response().clicked() {
             ui.clear_focus();
             back = true;
         }

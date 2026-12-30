@@ -11,6 +11,7 @@ use musiq_core::api::{
     PlayerError, PlayerSnapshot, Playlist, Track, TrackId,
 };
 
+use crate::i18n::{message, t};
 use crate::index::{Found, Index};
 use crate::nav::{Detail, Place, ViewState};
 use crate::prefs::Prefs;
@@ -51,15 +52,15 @@ impl Page {
 
     pub fn name(self) -> &'static str {
         match self {
-            Page::Home => "Home",
-            Page::Songs => "All songs",
-            Page::Albums => "Albums",
-            Page::Artists => "Artists",
-            Page::Genres => "Genres",
-            Page::Folders => "Folders",
-            Page::Playlists => "Playlists",
-            Page::Queue => "Queue",
-            Page::Settings => "Settings",
+            Page::Home => t("page-home"),
+            Page::Songs => t("page-songs"),
+            Page::Albums => t("page-albums"),
+            Page::Artists => t("page-artists"),
+            Page::Genres => t("page-genres"),
+            Page::Folders => t("page-folders"),
+            Page::Playlists => t("page-playlists"),
+            Page::Queue => t("page-queue"),
+            Page::Settings => t("page-settings"),
         }
     }
 }
@@ -604,7 +605,10 @@ pub fn title(track: &Track) -> std::borrow::Cow<'_, str> {
 }
 
 pub fn artist(track: &Track) -> &str {
-    track.artist.as_deref().unwrap_or("Unknown artist")
+    track
+        .artist
+        .as_deref()
+        .unwrap_or_else(|| t("unknown-artist"))
 }
 
 /// `1248` → `1 248` (with a non-breaking space).
@@ -620,10 +624,14 @@ pub fn count(n: usize) -> String {
     out
 }
 
-/// A count with its noun: `1 track`, `2 tracks`. Only for nouns with a regular plural.
+/// A count with its noun in the interface language: `1 track`, `2 tracks`.
 pub fn plural(n: usize, noun: &str) -> String {
-    let s = if n == 1 { "" } else { "s" };
-    format!("{} {noun}{s}", count(n))
+    counted(&format!("count-{noun}"), n)
+}
+
+/// A message whose wording depends on a number.
+pub fn counted(id: &str, n: usize) -> String {
+    message(id).arg("count", n).arg("n", count(n)).to_string()
 }
 
 #[cfg(test)]

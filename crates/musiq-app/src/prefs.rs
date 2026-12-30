@@ -6,6 +6,8 @@ use std::path::Path;
 use cpui::Appearance;
 use musiq_core::api::{EQ_MAX_DB, OutputDevice, ReplayGain};
 
+use crate::i18n;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeMode {
     /// The OS light/dark mode.
@@ -33,16 +35,16 @@ impl ThemeMode {
     }
 }
 
-/// Equalizer presets: name and the dB of each band.
+/// Equalizer presets: message id of the name and the dB of each band.
 pub const EQ_PRESETS: [(&str, [i8; 10]); 8] = [
-    ("Flat", [0; 10]),
-    ("Bass", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
-    ("Treble", [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
-    ("Vocal", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
-    ("Rock", [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
-    ("Pop", [-1, 0, 2, 3, 4, 3, 1, 0, -1, -1]),
-    ("Classical", [4, 3, 2, 1, 0, 0, 0, 1, 2, 3]),
-    ("Jazz", [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]),
+    ("eq-flat", [0; 10]),
+    ("eq-bass", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+    ("eq-treble", [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
+    ("eq-vocal", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
+    ("eq-rock", [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
+    ("eq-pop", [-1, 0, 2, 3, 4, 3, 1, 0, -1, -1]),
+    ("eq-classical", [4, 3, 2, 1, 0, 0, 0, 1, 2, 3]),
+    ("eq-jazz", [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]),
 ];
 
 /// Crossfade durations selectable in Settings, in seconds; 0 = off.
@@ -66,6 +68,8 @@ pub struct Prefs {
     pub bands: [i8; 10],
     /// The "Now playing" panel on the right.
     pub panel: bool,
+    /// Tag of the interface language; `None` = the system's.
+    pub language: Option<&'static str>,
 }
 
 impl Default for Prefs {
@@ -80,6 +84,7 @@ impl Default for Prefs {
             equalizer: false,
             bands: [0; 10],
             panel: true,
+            language: None,
         }
     }
 }
@@ -112,6 +117,7 @@ impl Prefs {
                 }
                 Some(("equalizer", "on")) => prefs.equalizer = true,
                 Some(("panel", "off")) => prefs.panel = false,
+                Some(("language", tag)) => prefs.language = i18n::known(tag),
                 Some(("bands", values)) => {
                     let values: Option<Vec<i8>> = values
                         .split(',')
@@ -155,6 +161,9 @@ impl Prefs {
         text.push_str(&format!("equalizer={equalizer}\nbands={bands}\n"));
         let panel = if self.panel { "on" } else { "off" };
         text.push_str(&format!("panel={panel}\n"));
+        if let Some(language) = self.language {
+            text.push_str(&format!("language={language}\n"));
+        }
         if let Some(device) = &self.device {
             let name = device.name.replace(['\r', '\n'], " ");
             text.push_str(&format!("device={}\ndevice_name={name}\n", device.id));
@@ -187,6 +196,7 @@ mod tests {
                     equalizer: animations,
                     bands: [-12, -3, 0, 1, 2, 3, 4, 5, 6, 12],
                     panel: animations,
+                    language: animations.then_some("zh-TW"),
                     device: animations.then(|| OutputDevice {
                         id: "alsa:hw:CARD=PCH,DEV=0".into(),
                         name: "DAC = 24 bit".into(),

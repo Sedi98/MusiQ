@@ -1,5 +1,6 @@
 //! Settings page (§19).
 
+use crate::i18n::{self, LANGUAGES, t, tr};
 use cpui::{Theme, Ui};
 use musiq_core::api::{EQ_BANDS, EQ_MAX_DB, OutputDevice, ReplayGain};
 
@@ -13,6 +14,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State) {
     heading(ui, state.page.name());
     ui.scroll().w_fill().h_fill().gap(8).children(|ui| {
         ui.key("theme", |ui| appearance(ui, state));
+        ui.key("language", |ui| language(ui, state));
         ui.key("motion", |ui| motion(ui, state));
         ui.key("gapless", |ui| gapless(ui, state));
         ui.key("crossfade", |ui| crossfade(ui, state));
@@ -25,7 +27,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State) {
         ui.key("library", |ui| library(ui, state));
         ui.key("shortcuts", shortcuts);
         ui.key("about", |ui| {
-            card(ui, "About", "", |ui| {
+            card(ui, t("about"), "", |ui| {
                 let version = env!("CARGO_PKG_VERSION");
                 ui.text(format_args!("MusiQ {version}")).text_sm().muted();
             });
@@ -58,13 +60,13 @@ fn appearance(ui: &mut Ui<'_>, state: &mut State) {
     let before = state.prefs.theme;
     let mut mode = before;
     let mut clicked = false;
-    card(ui, "Appearance", "", |ui| {
+    card(ui, t("appearance"), "", |ui| {
         ui.with_theme(opaque_muted(ui.theme()), |ui| {
             ui.segmented(&mut mode).children(|group| {
                 for (value, name) in [
-                    (ThemeMode::System, "System"),
-                    (ThemeMode::Light, "Light"),
-                    (ThemeMode::Dark, "Dark"),
+                    (ThemeMode::System, t("theme-system")),
+                    (ThemeMode::Light, t("theme-light")),
+                    (ThemeMode::Dark, t("theme-dark")),
                 ] {
                     clicked |= group.item(value, name).clicked();
                 }
@@ -83,10 +85,31 @@ fn appearance(ui: &mut Ui<'_>, state: &mut State) {
     }
 }
 
+fn language(ui: &mut Ui<'_>, state: &mut State) {
+    let mut options = vec![(None, t("language-system"))];
+    options.extend(LANGUAGES.iter().map(|&(tag, name, _)| (Some(tag), name)));
+    let before = state.prefs.language;
+    let mut chosen = before;
+    card(ui, t("language"), "", |ui| {
+        let response = ui.select(&mut chosen, &options).w(320).response();
+        // No focus after a mouse choice: Space is play/pause.
+        if response.changed() && ui.input().released {
+            ui.clear_focus();
+        }
+    });
+    if chosen != before {
+        state.prefs.language = chosen;
+        i18n::set(ui, chosen);
+        // The fallback names ("Unknown artist") are built into the index.
+        (state.index, state.found) = (None, None);
+        ui.request_repaint();
+    }
+}
+
 fn motion(ui: &mut Ui<'_>, state: &mut State) {
     let mut on = state.prefs.animations;
-    let note = "Motion of the playing indicator";
-    card(ui, "Animations", note, |ui| {
+    let note = t("animations-description");
+    card(ui, t("animations"), note, |ui| {
         toggle(ui, &mut on, note);
     });
     if on != state.prefs.animations {
@@ -100,11 +123,11 @@ fn gapless(ui: &mut Ui<'_>, state: &mut State) {
     // Crossfade overlaps the tracks anyway.
     let overridden = state.prefs.crossfade > 0;
     let note = if overridden {
-        "Crossfade is on"
+        t("gapless-overridden")
     } else {
-        "No silence between tracks"
+        t("gapless-description")
     };
-    card(ui, "Gapless playback", note, |ui| {
+    card(ui, t("gapless"), note, |ui| {
         toggle(ui, &mut on, note);
     });
     if on != state.prefs.gapless {
@@ -118,12 +141,12 @@ fn crossfade(ui: &mut Ui<'_>, state: &mut State) {
     let before = state.prefs.crossfade;
     let mut seconds = before;
     let mut clicked = false;
-    card(ui, "Crossfade", "", |ui| {
+    card(ui, t("crossfade"), "", |ui| {
         ui.with_theme(opaque_muted(ui.theme()), |ui| {
             ui.segmented(&mut seconds).children(|group| {
                 for value in CROSSFADES {
                     let name = match value {
-                        0 => "Off".to_owned(),
+                        0 => t("crossfade-off").to_owned(),
                         _ => format!("{value} s"),
                     };
                     clicked |= group.item(value, &name).clicked();
@@ -147,15 +170,15 @@ fn replay_gain(ui: &mut Ui<'_>, state: &mut State) {
     let mut clicked = false;
     let progress = state
         .analysis
-        .map(|(done, total)| format!("Analyzing: {} / {}", count(done), count(total)))
+        .map(|(done, total)| tr!("analyzing", done = count(done), total = count(total)))
         .unwrap_or_default();
-    card(ui, "Volume normalization (ReplayGain)", &progress, |ui| {
+    card(ui, t("replay-gain"), &progress, |ui| {
         ui.with_theme(opaque_muted(ui.theme()), |ui| {
             ui.segmented(&mut mode).children(|group| {
                 for (value, name) in [
-                    (ReplayGain::Off, "Off"),
-                    (ReplayGain::Track, "Track"),
-                    (ReplayGain::Album, "Album"),
+                    (ReplayGain::Off, t("replay-gain-off")),
+                    (ReplayGain::Track, t("replay-gain-track")),
+                    (ReplayGain::Album, t("replay-gain-album")),
                 ] {
                     clicked |= group.item(value, name).clicked();
                 }
@@ -175,16 +198,15 @@ fn replay_gain(ui: &mut Ui<'_>, state: &mut State) {
 /// device is shown even if it is not in the list.
 pub(super) fn device_options(state: &State) -> Vec<(Option<String>, String)> {
     let found = state.devices.as_deref().unwrap_or_default();
-    let mut options = vec![(None, "System default".to_owned())];
+    let mut options = vec![(None, t("system-default-device").to_owned())];
     options.extend(found.iter().map(|d| (Some(d.id.clone()), d.name.clone())));
     if let Some(chosen) = &state.prefs.device
         && !found.iter().any(|d| d.id == chosen.id)
     {
-        let missing = match state.devices {
-            Some(_) => " (not found)",
-            None => "",
+        let name = match state.devices {
+            Some(_) => tr!("device-missing", name = &chosen.name),
+            None => chosen.name.clone(),
         };
-        let name = format!("{}{missing}", chosen.name);
         options.push((Some(chosen.id.clone()), name));
     }
     options
@@ -211,7 +233,7 @@ fn device(ui: &mut Ui<'_>, state: &mut State) {
     let before = state.prefs.device.as_ref().map(|d| d.id.clone());
     let mut id = before.clone();
     let mut clicked = false;
-    card(ui, "Audio output", "", |ui| {
+    card(ui, t("audio-output"), "", |ui| {
         let response = ui.select(&mut id, &options).w(320).response();
         clicked = response.clicked();
         // No focus after a mouse choice: Space is play/pause.
@@ -237,20 +259,20 @@ fn equalizer(ui: &mut Ui<'_>, state: &mut State) {
     let mut options: Vec<(Option<usize>, &str)> = EQ_PRESETS
         .iter()
         .enumerate()
-        .map(|(i, p)| (Some(i), p.0))
+        .map(|(i, p)| (Some(i), t(p.0)))
         .collect();
     if current.is_none() {
-        options.push((None, "Custom"));
+        options.push((None, t("equalizer-custom")));
     }
     let mut preset = current;
-    card(ui, "Equalizer", "", |ui| {
+    card(ui, t("equalizer"), "", |ui| {
         if on {
-            let response = ui.select(&mut preset, &options).w(160).response();
+            let response = ui.select(&mut preset, &options).w(200).response();
             if response.changed() && ui.input().released {
                 ui.clear_focus();
             }
         }
-        toggle(ui, &mut on, "10 bands");
+        toggle(ui, &mut on, t("equalizer-bands"));
     });
     if let Some(i) = preset.filter(|_| preset != current) {
         state.prefs.bands = EQ_PRESETS[i].1;
@@ -306,13 +328,17 @@ fn shortcuts(ui: &mut Ui<'_>) {
         .py(10)
         .gap(6)
         .children(|ui| {
-            ui.text("Keyboard shortcuts").font_semibold();
+            ui.text(t("shortcuts")).font_semibold();
             for (keys, action) in HELP {
                 ui.key(keys, |ui| {
                     ui.row().w_fill().gap(16).children(|ui| {
                         ui.row().w_fill().min_w(0).children(|ui| {
-                            ui.text(action).text_sm();
+                            ui.text(t(action)).text_sm();
                         });
+                        let keys = match keys {
+                            "Space" => t("key-space"),
+                            keys => keys,
+                        };
                         ui.text(keys).text_sm().muted();
                     });
                 });
@@ -328,8 +354,8 @@ fn library(ui: &mut Ui<'_>, state: &mut State) {
         plural(tracks, "track")
     );
     let mut open = false;
-    card(ui, "Library", &summary, |ui| {
-        let response = ui.button("Manage folders").outline().response();
+    card(ui, t("library"), &summary, |ui| {
+        let response = ui.button(t("manage-folders")).outline().response();
         if response.clicked() {
             ui.clear_focus();
             open = true;

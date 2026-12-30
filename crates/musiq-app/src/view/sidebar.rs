@@ -1,5 +1,6 @@
 //! The section rail (§2) and the scan line (§7).
 
+use crate::i18n::t;
 use cpui::{Color, Font, FontWeight, IconName, Rect, Style, Ui, accesskit::Role};
 
 use super::widgets::pressable;
@@ -71,7 +72,7 @@ fn item_height(ui: &Ui<'_>, device_error: bool, scanning: bool) -> f32 {
 /// Short name below the item.
 fn short(page: Page) -> &'static str {
     match page {
-        Page::Songs => "Songs",
+        Page::Songs => t("page-songs-short"),
         _ => page.name(),
     }
 }
@@ -121,6 +122,11 @@ fn item(ui: &mut Ui<'_>, page: Page, height: f32, color: Color, selected: bool) 
             text = theme.foreground;
         }
         let label = short(page);
+        // A long translation is drawn smaller so it stays inside the item.
+        let wide = p.measure(font, label);
+        if wide > w - 4.0 {
+            font.size = (font.size * (w - 4.0) / wide).floor().max(8.0);
+        }
         let x = (w - p.measure(font, label)) / 2.0;
         p.text(font, (x, top + ICON + 3.0), label, text);
     })
@@ -136,7 +142,7 @@ fn scan(ui: &mut Ui<'_>, line: Option<ScanLine>) {
         .justify_center()
         .children(|ui| match line {
             ScanLine::Scanning(found) => {
-                ui.text("Scan").text_size(11).muted();
+                ui.text(t("scan")).text_size(11).muted();
                 let found = match found {
                     0 => "…".to_owned(),
                     found => count(found),
@@ -145,7 +151,9 @@ fn scan(ui: &mut Ui<'_>, line: Option<ScanLine>) {
             }
             ScanLine::Unreadable => {
                 ui.icon(IconName::Warning).size(14).text_color(theme.danger);
-                ui.text("Failed").text_size(11).text_color(theme.danger);
+                ui.text(t("scan-failed"))
+                    .text_size(11)
+                    .text_color(theme.danger);
             }
         });
 }

@@ -8,11 +8,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use musiq_core::api::{AlbumKey, ArtistKey, Library, Track, TrackId};
 
 use crate::collate;
+use crate::i18n::t;
 use crate::state::{artist, title};
 
 /// Number of albums on the Home page (§11).
 pub const RECENT: usize = 24;
-const VARIOUS: &str = "Various artists";
 
 pub struct Album {
     pub key: AlbumKey,
@@ -162,7 +162,10 @@ impl Index {
                     AlbumKey::Untagged { album, .. } => {
                         let first = artist(tracks[0]);
                         let same = tracks.iter().all(|t| artist(t) == first);
-                        (album.clone(), if same { first } else { VARIOUS }.to_owned())
+                        (
+                            album.clone(),
+                            if same { first } else { t("various-artists") }.to_owned(),
+                        )
                     }
                 };
                 let added = tracks.iter().map(|t| t.added).max().unwrap_or(UNIX_EPOCH);
@@ -250,7 +253,7 @@ impl Index {
                 let name = tracks[0]
                     .genre
                     .as_deref()
-                    .unwrap_or("Unknown genre")
+                    .unwrap_or_else(|| t("unknown-genre"))
                     .to_owned();
                 let genre = Genre {
                     tracks: tracks.iter().map(|t| t.id).collect(),
