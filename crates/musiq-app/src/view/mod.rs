@@ -145,6 +145,10 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     if state.playback() == PlaybackState::Playing {
         ui.request_repaint_after(player_bar::POSITION_REFRESH);
     }
+    // Card covers are the largest cache: not kept while no card is on screen.
+    if let Some(left) = state.arts.end_frame(Instant::now()) {
+        ui.request_repaint_after(left);
+    }
 }
 
 fn glass(ui: &Ui<'_>) -> &'static Glass {

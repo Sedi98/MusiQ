@@ -223,5 +223,5 @@ fn cover_reply_is_decoded_from_the_cache_file() {
     };
     assert!(state.apply(reply, now).is_none());
     std::fs::remove_file(&path).unwrap();
-    assert_eq!(state.cover.bitmap.as_ref().map(Bitmap::size), Some((8, 8)));
+    assert_eq!(state.cover.rounded.as_ref().map(Bitmap::size), Some((8, 8)));
 }
