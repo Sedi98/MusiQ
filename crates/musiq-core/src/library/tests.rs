@@ -476,10 +476,8 @@ fn core_scans_and_removes_a_folder() {
             _ => {}
         }
     }
-    // The last `Library` comes after the last `Folders`.
-    if count != 2 {
-        assert!(matches!(next(), Event::Library(l) if l.tracks().len() == 2));
-    }
+    // The full library comes before the folder is idle.
+    assert_eq!(count, 2);
 
     core.send(Command::RemoveFolder(dir.0.clone()));
     loop {
@@ -537,20 +535,20 @@ impl Session {
         self.events.recv_timeout(Duration::from_secs(10)).unwrap()
     }
 
-    /// Waits for the scan to finish and returns the library that follows.
+    /// Waits for the scan to finish and returns the library published by then.
     fn scanned(&self) -> Arc<Library> {
+        let mut published = None;
         loop {
-            if let Event::Folders(folders) = self.next()
-                && folders
-                    .iter()
-                    .all(|f| matches!(f.status, FolderStatus::Idle | FolderStatus::Unreadable))
-            {
-                break;
-            }
-        }
-        loop {
-            if let Event::Library(library) = self.next() {
-                return library;
+            match self.next() {
+                Event::Library(library) => published = Some(library),
+                Event::Folders(folders)
+                    if folders.iter().all(|f| {
+                        matches!(f.status, FolderStatus::Idle | FolderStatus::Unreadable)
+                    }) =>
+                {
+                    return published.expect("the library comes before the folders are idle");
+                }
+                _ => {}
             }
         }
     }

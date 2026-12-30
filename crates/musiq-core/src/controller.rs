@@ -1647,8 +1647,9 @@ impl<O: Output> Controller<O> {
                 }
             }
             Change::Finished => {
-                self.emit_folders();
+                // A folder must not look idle before its tracks are in the library.
                 self.publish_library();
+                self.emit_folders();
                 // The first batch of the next scan should show at once.
                 self.published = None;
                 self.save_library();
@@ -1658,9 +1659,9 @@ impl<O: Output> Controller<O> {
                 }
             }
             Change::Unreadable(path) => {
-                self.emit_folders();
                 // Batches that were throttled must not stay unsent to the UI.
                 self.publish_library();
+                self.emit_folders();
                 self.published = None;
                 self.save_library();
                 self.measure();

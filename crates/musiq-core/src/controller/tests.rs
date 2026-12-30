@@ -800,6 +800,51 @@ fn scan_batches_are_throttled_but_the_end_is_not() {
 }
 
 #[test]
+fn a_folder_stops_scanning_only_after_its_tracks_are_published() {
+    for end in [
+        ScanReport::Done { unread: Vec::new() },
+        ScanReport::Unreadable,
+    ] {
+        let mut rig = Rig::new();
+        let folder = std::env::temp_dir().join("musiq-virtual");
+        rig.send(Command::ScanFolder(folder.clone()));
+        let task = rig.scans.try_recv().unwrap();
+        rig.drain();
+        let batch = |name: &str| {
+            ScanReport::Found(vec![ScannedTrack {
+                path: folder.join(name),
+                ..ScannedTrack::default()
+            }])
+        };
+        // The second batch is throttled: only the end of the scan publishes it.
+        for report in [ScanReport::Started, batch("1.mp3"), batch("2.mp3"), end] {
+            rig.c.handle(Msg::Scan {
+                scan: task.scan,
+                report,
+            });
+        }
+
+        let mut published = 0;
+        let mut at_the_end = None;
+        for event in rig.events.try_iter() {
+            match event {
+                Event::Library(library) => published = library.tracks().len(),
+                Event::Folders(folders)
+                    if matches!(
+                        folders[0].status,
+                        FolderStatus::Idle | FolderStatus::Unreadable
+                    ) =>
+                {
+                    at_the_end.get_or_insert(published);
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(at_the_end, Some(2));
+    }
+}
+
+#[test]
 fn nested_folder_is_reported() {
     let mut rig = Rig::new();
     scan(&mut rig, "a", &[]);

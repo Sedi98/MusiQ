@@ -354,7 +354,7 @@ Notes:
 - [x] Tests (100 UI + 229 core), fmt, clippy -D warnings (Windows); moving an open file to the Recycle Bin was checked for real
 - [ ] Check in a real window (maintainer); Linux/macOS not checked
 
-Note: `real_scan_events_end_ready_without_a_scan_line` failed once with 5/6 tracks and passed on later runs.
+Note: `real_scan_events_end_ready_without_a_scan_line` was flaky (5/6, then 1/6 tracks on macOS CI): the end of a scan sent the folder status before the library. Fixed 2026-12-31.
 
 ## Download from a link (2026-12-31)
 

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- A folder scan no longer shows as finished for a moment before all its songs are in the library.
+
 ## [0.3.0]
 
 ### Added
