@@ -763,10 +763,12 @@ fn a_card_opens_the_album_its_button_only_plays() {
 fn alt_left_goes_back() {
     let mut window = browsing(Page::Home);
     window.click(CARD_BODY);
-    window
-        .context
-        .input
-        .push_shortcut(Shortcut::new(Key::Left).alt());
+    let back = if cfg!(target_os = "macos") {
+        Shortcut::command('[')
+    } else {
+        Shortcut::new(Key::Left).alt()
+    };
+    window.context.input.push_shortcut(back);
     window.frame();
     window.frame();
     assert_eq!(window.app.state.detail, None);
