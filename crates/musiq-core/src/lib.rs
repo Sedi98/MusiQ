@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub mod api;
 mod audio;
 mod controller;
+mod download;
 mod engine;
 mod library;
 mod loudness;

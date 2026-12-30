@@ -152,6 +152,96 @@ pub enum Command {
         tracks: Arc<[TrackId]>,
         edit: TagEdit,
     },
+    /// Installs or updates `yt-dlp`; the state is reported in `Event::Downloader`.
+    InstallDownloader,
+    /// Looks up what a link points to; the reply is `Event::Resolved` with the same
+    /// `request`. A new look-up cancels the previous one (which gets no reply).
+    ResolveLink {
+        request: u64,
+        url: String,
+    },
+    /// Downloads one at a time; the list is reported in `Event::Downloads`. A finished
+    /// download leaves the list and its folder is scanned into the library.
+    Download(Arc<DownloadRequest>),
+    /// Stops a download or removes a failed one (`Download::id`).
+    CancelDownload(u64),
+}
+
+/// The state of the program that does the downloading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Downloader {
+    /// Not installed and not on `PATH`.
+    Missing,
+    Installing,
+    Ready,
+    /// Installing failed.
+    Failed(DownloadError),
+}
+
+/// Why a link could not be looked up or downloaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DownloadError {
+    /// Not a link to a supported site.
+    Unsupported,
+    /// Nothing there that can be played without `ffmpeg`.
+    NoAudio,
+    /// Playlists are not supported.
+    Playlist,
+    /// A live stream has no end.
+    Live,
+    /// Private, removed or blocked.
+    Unavailable,
+    Network,
+    /// `yt-dlp` or `curl` is missing or does not run.
+    Tool,
+    /// The file could not be written.
+    Disk,
+    Other,
+}
+
+/// What a link points to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preview {
+    pub url: String,
+    pub title: String,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub duration: Option<Duration>,
+    /// Domain, e.g. "youtube.com".
+    pub site: String,
+    /// Bytes, may be an estimate.
+    pub size: Option<u64>,
+    /// Square JPEG.
+    pub cover: Option<Arc<[u8]>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DownloadRequest {
+    pub url: String,
+    /// Written to the file's tags; an empty one is left out.
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    /// From the preview: a much shorter file is rejected.
+    pub duration: Option<Duration>,
+    pub cover: Option<Arc<[u8]>>,
+    /// Destination folder; created if missing.
+    pub folder: PathBuf,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Download {
+    pub id: u64,
+    pub request: Arc<DownloadRequest>,
+    pub state: DownloadState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DownloadState {
+    Queued,
+    /// Percent.
+    Running(u8),
+    Failed(DownloadError),
 }
 
 /// Tag changes: `None` = leave the field alone, empty text or 0 = remove it.
@@ -490,6 +580,15 @@ pub enum Event {
         total: usize,
     },
     Error(PlayerError),
+    /// Sent at startup and on every change.
+    Downloader(Downloader),
+    /// The reply to `ResolveLink`.
+    Resolved {
+        request: u64,
+        result: Result<Preview, DownloadError>,
+    },
+    /// Waiting, running and failed downloads, oldest first.
+    Downloads(Arc<[Download]>),
 }
 
 #[cfg(test)]

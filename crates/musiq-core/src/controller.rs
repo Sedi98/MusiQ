@@ -19,6 +19,7 @@ use crate::api::{
     TagFailure, Track, TrackId,
 };
 use crate::audio::output;
+use crate::download;
 use crate::library::covers::CoverTask;
 use crate::library::details::DetailsTask;
 use crate::library::scan::{self, ScanReport, ScanTask, ScannedTrack};
@@ -117,6 +118,10 @@ pub(crate) enum Msg {
     },
     /// M3U export finished: number of tracks written.
     Exported(Option<usize>),
+    /// An event of the download thread.
+    Download(Box<Event>),
+    /// A download was saved in this folder.
+    Downloaded(PathBuf),
     /// Files of `OpenFiles` with their tags read.
     Opened(Vec<ScannedTrack>),
     /// Stops the thread loop (`engine.rs`).
@@ -187,6 +192,7 @@ pub(crate) struct Controller<O: Output> {
     notify: Notify,
     /// `None` = there is no cache folder.
     covers: Option<Sender<CoverTask>>,
+    downloads: Option<Sender<download::Task>>,
     details: Option<Sender<DetailsTask>>,
     tags: Option<Sender<TagTask>>,
     trash: Option<Sender<Vec<PathBuf>>>,
@@ -290,6 +296,7 @@ impl<O: Output> Controller<O> {
             events,
             notify,
             covers: None,
+            downloads: None,
             details: None,
             tags: None,
             trash: None,
@@ -365,6 +372,10 @@ impl<O: Output> Controller<O> {
         self.inbox = Some(inbox);
     }
 
+    pub(crate) fn set_downloads(&mut self, downloads: Sender<download::Task>) {
+        self.downloads = Some(downloads);
+    }
+
     pub(crate) fn set_loudness(&mut self, loudness: Sender<Job>) {
         self.loudness = Some(loudness);
     }
@@ -407,6 +418,8 @@ impl<O: Output> Controller<O> {
             Msg::Imported { name, paths } => self.imported(&name, paths),
             Msg::Exported(tracks) => self.emit(Event::Exported(tracks)),
             Msg::Opened(found) => self.opened(found),
+            Msg::Download(event) => self.emit(*event),
+            Msg::Downloaded(folder) => self.downloaded(folder),
             Msg::Shutdown => {}
         }
         self.publish(seeked);
@@ -417,6 +430,7 @@ impl<O: Output> Controller<O> {
     pub(crate) fn announce(&mut self) {
         self.emit_folders();
         self.set_library(self.library.clone());
+        self.download(download::Task::Announce);
         self.publish(true);
     }
 
@@ -926,6 +940,12 @@ impl<O: Output> Controller<O> {
             Command::LoadCover(track) => self.load_cover(track),
             Command::LoadDetails(track) => self.load_details(track),
             Command::EditTags { tracks, edit } => self.edit_tags(&tracks, edit),
+            Command::InstallDownloader => self.download(download::Task::Install),
+            Command::ResolveLink { request, url } => {
+                self.download(download::Task::Resolve { request, url });
+            }
+            Command::Download(request) => self.download(download::Task::Start(request)),
+            Command::CancelDownload(id) => self.download(download::Task::Cancel(id)),
         }
     }
 
@@ -1563,6 +1583,27 @@ impl<O: Output> Controller<O> {
                 self.duration = current.and_then(|t| t.duration).unwrap_or_default();
             }
             None => {}
+        }
+    }
+
+    fn download(&self, task: download::Task) {
+        if let Some(downloads) = &self.downloads {
+            // The thread only stops on shutdown.
+            let _ = downloads.send(task);
+        }
+    }
+
+    /// Rescans the library folder that holds `folder`, or adds `folder` itself.
+    fn downloaded(&mut self, folder: PathBuf) {
+        let saved = key(&folder);
+        let holder = self
+            .catalog
+            .folder_paths()
+            .into_iter()
+            .find(|root| saved.starts_with(key(root)));
+        match holder {
+            Some(root) => self.folder_changed(root),
+            None => self.scan_folder(&folder),
         }
     }
 

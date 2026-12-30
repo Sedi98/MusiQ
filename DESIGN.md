@@ -2,7 +2,7 @@
 
 ## v1 pages
 
-Home (recently added albums), All songs, Albums + detail, Artists + detail, Genres + detail, Folders, Search. There is a Settings page (`docs/pages.md` §19). The "Queue" page is opened with a button on the PlayerBar (§21); playlists are the seventh sidebar section (§22). A track row is 48 px (a separate constant; `row_height` in the theme stays 32).
+Home (recently added albums), All songs, Albums + detail, Artists + detail, Genres + detail, Folders, Search. There is a Settings page (`docs/pages.md` §19). The "Queue" page is opened with a button on the PlayerBar (§21); playlists are the seventh sidebar section (§22). The eighth section is "Download" (`docs/pages.md` §28). A track row is 48 px (a separate constant; `row_height` in the theme stays 32).
 
 ## Decisions after the mockup (task 2a)
 
@@ -13,7 +13,7 @@ These override the original design system. The current look is "variant B" (2026
 - Right panel "Now playing" (`docs/pages.md` §26): a 300 px glass panel; cover corner radius 10 px; title 20 bold, title and artist centered, no heart; segmented tabs (`muted` container, selected `surface`); lyrics 19 bold, current line `accent`, past lines `muted_foreground`.
 - Playing track: bold title, an animated `accent` equalizer in place of the number.
 - Left strip 84 px: each section is 68 × 56 px (20 px icon, 11 px label below; short labels "Home", "Songs"). Normally the icon is `muted_foreground`; when active, the background is `foreground` 8%, the icon takes the section color and the label is bold. No `accent` background. In a short window the item shrinks, and below 46 px the label is hidden.
-- Section colors (light / dark): Home `#2563EB` / `#7AA7FF`, Songs `#C2410C` / `#F08A55`, Albums `#15803D` / `#6FCF8E`, Artists `#7E22CE` / `#C79BFF`, Genres `#0F766E` / `#5ED3C6`, Folders `#A16207` / `#E8C15A`, Playlists `#BE185D` / `#F48FB1`.
+- Section colors (light / dark): Home `#2563EB` / `#7AA7FF`, Songs `#C2410C` / `#F08A55`, Albums `#15803D` / `#6FCF8E`, Artists `#7E22CE` / `#C79BFF`, Genres `#0F766E` / `#5ED3C6`, Folders `#A16207` / `#E8C15A`, Playlists `#BE185D` / `#F48FB1`, Download `#0E7490` / `#67D4F0`.
 - PlayerBar is a 76 px capsule (radius 38): a round 52 px cover, a round 48 px play button in the middle; in a window wider than 1000 px everything is in one row (seek next to the buttons), in a narrow one seek is below the buttons. In the mini window 72 px, radius 14.
 - The page action "Play" is a 40 px round icon button (`accent`). "Shuffle" sits next to it in the album header.
 - A detail header is one row: title, count, buttons on the right ("← Back" to the left of the title; only in album detail on its own row). On a narrow page the playlist buttons move below the title.

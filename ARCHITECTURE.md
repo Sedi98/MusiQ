@@ -47,6 +47,7 @@ musiq-core/src/
   queue.rs        # queue, repeat, shuffle
   library/        # scanning, tags (lofty)
   audio/          # decoder (symphonia), output (cpal), ring
+  download/       # yt-dlp: install, look-up, download, tag and move into the library
 ```
 
 ## 3. Core types
@@ -186,6 +187,8 @@ Rules that complete the table (`controller.rs`):
 - While the device is not working, `Next` / `Prev` stays `Paused` and defers loading until `Toggle`, `Seek` only changes the position, and `PlayFrom` tries to reopen the device.
 - Every decoder task has a `job` number and every stream a `stream` number: replies and errors with an old number are ignored.
 
+**Downloads** (`download/`, `musiq-downloads` thread): the only part that uses the network, and only on a command of the user. `yt-dlp` is the file in `<data>/bin` (installed from the GitHub release with the system `curl`, SHA-256 checked against the same release) or else one on `PATH`. It gets `--ignore-config --no-playlist`, `--` before the URL, and a format list that needs no `ffmpeg` (M4A over plain HTTP, or MP3): joined HLS AAC is a broken file. Each file is written to `<cache>/downloads/<id>`, checked (a file much shorter than announced is refused), tagged, copied next to its target as `.musiq-tmp` and renamed. Cancel and exit kill the whole process tree.
+
 ## 4. Threads
 
 | Thread | Owns | Communication |
@@ -198,6 +201,7 @@ Rules that complete the table (`controller.rs`):
 | Loudness | measurement (symphonia + ebur128) | gets work from the controller, returns results in batches |
 | Scanner | folder walking, lofty | sends results to the controller in batches |
 | Tag writing | file copy, lofty | gets paths and changes from the controller, returns the new tags |
+| Downloads | download list and queue; runs `yt-dlp` / `curl` on worker threads | gets commands from the controller, sends events and the finished folder back |
 | Cover | cover cache | receives requests from the controller, sends the path back |
 | souvlaki callback | nothing | only sends `Command` (`Core::remote`) |
 | Single instance (`cpui-desktop`) | named pipe (Windows), Unix socket (macOS, Linux) | stores the arguments of the next launch and wakes the UI |

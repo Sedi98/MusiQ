@@ -6,7 +6,8 @@
 **MusiQ plays your music in about 30 MB of RAM** (measured on Windows, see [Memory use](#memory-use)).
 
 MusiQ is a music player for the files you already have. Point it at your music folders and it builds a
-library from them. It works offline and runs on Windows, macOS and Linux.
+library from them. Playback works offline; only downloading from a link uses the network. It runs on
+Windows, macOS and Linux.
 
 It is written in Rust with [CPUI](https://github.com/DEEIX-AI/cpui), which draws the interface on the
 CPU.
@@ -74,6 +75,10 @@ desktop's trash. Use another package if that matters to you.
 - Gapless playback, crossfade (3 to 12 seconds), ReplayGain and a 10-band equalizer.
 - Lyrics from a `.lrc` file next to the track or from its tags, scrolling along when they are timed.
 - Edit tags, or move files to the system trash.
+- Download a song from a link (YouTube, Bandcamp and other sites) into your library, with
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp), which MusiQ installs when you ask it to. Single songs
+  only, M4A or MP3; sites that offer only AAC streams (such as many SoundCloud tracks) do not work.
+  Download only what you are allowed to: a site's terms may forbid it.
 - Sleep timer and output device selection.
 - Media keys and the system's media controls.
 - Light and dark themes.

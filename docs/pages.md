@@ -568,3 +568,14 @@ At startup the last queue, track, position, shuffle and repeat come back; playba
 - Year, track and disc number: at most 4 digits.
 - While writing, the button reads "Saving…". On success the dialog closes. On error it stays open, the typed text is not lost, and the reason is shown above the buttons; if the dialog is already closed, a notice appears.
 - The tag is written to a copy of the file (`.musiq-tmp`), verified, and only then replaces the original. Cover art, lyrics, ReplayGain and unrecognized fields are kept. A "read-only" file is not changed.
+
+## 28. Download
+
+- The eighth sidebar section. Music from a link, saved into the library with `yt-dlp` (maintainer decision: design "B, preview first", 2026-12-31).
+- If `yt-dlp` is neither installed by MusiQ nor on `PATH`: an explanation and "Install yt-dlp". While installing, only a message. `Command::InstallDownloader` / `Event::Downloader`.
+- Link field with "Paste" and "Find". A pasted link is looked up at once, a typed one on Enter or "Find". Only `http` / `https`. `Command::ResolveLink` / `Event::Resolved`.
+- Preview: square cover, site, duration, size; editable Title, Artist, Album; destination folder with "Change" (default `MusiQ` in the Music folder, kept in `ui.conf`); "Download" and "Cancel".
+- "Recent downloads" (to the right, below in a narrow window): waiting, running (progress) and failed downloads, then the 8 newest library tracks of the destination folder with a play button.
+- One download at a time. A finished one is tagged, gets the cover, is named "Artist - Title" without overwriting, and its folder is added to the library (or rescanned if it is inside one). `Command::Download`, `Command::CancelDownload`, `Event::Downloads`.
+- Errors are short texts; "Try again", and "Update yt-dlp" when the site may have changed. The full output goes to `stderr`.
+- Not supported: playlists, live streams, formats that would need `ffmpeg` (decision: M4A or MP3 as served, no conversion).

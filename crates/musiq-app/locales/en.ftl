@@ -349,3 +349,35 @@ help-repeat = Repeat mode
 help-search = Search
 help-back = Back
 help-clear-search = Clear search
+
+## Download page: music from a link. $name is the title of a song.
+# Very narrow sidebar label (about 70 px): page-download-short.
+page-download = Download
+page-download-short = Download
+download-link = Music link
+download-paste = Paste
+download-find = Find
+download-hint = Paste a link to a song, for example from YouTube or Bandcamp.
+download-looking = Looking up the link…
+download-folder = Folder
+download-change = Change
+download-recent = Recent downloads
+download-cancel = Cancel download: { $name }
+download-update = Update yt-dlp
+download-install = Install yt-dlp
+download-installing = Installing yt-dlp…
+download-tool-missing = yt-dlp is needed
+download-tool-description = Downloading from links uses yt-dlp, a free program. MusiQ fetches it from its official GitHub release and checks the file.
+download-install-failed = yt-dlp could not be installed
+download-error-unsupported = This link is not supported.
+download-error-no-audio = There is no audio here that MusiQ can save.
+download-error-playlist = Playlists are not supported yet. Paste the link of a single song.
+download-error-live = Live streams cannot be downloaded.
+download-error-unavailable = This is private, removed or not available.
+download-error-network = Could not connect. Check your internet connection.
+download-error-tool = yt-dlp did not run.
+download-error-disk = The file could not be saved.
+download-error-other = The download failed.
+download-found = Song found. You can change its details before downloading.
+download-not-updated = yt-dlp was not updated
+download-not-updated-description = The old version is still used. Check your internet connection and try again.

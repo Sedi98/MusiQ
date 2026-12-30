@@ -7,12 +7,13 @@ use std::time::{Duration, Instant};
 
 use cpui::Bitmap;
 use musiq_core::api::{
-    Command, Details, Event, FAVORITES, Folder, FolderStatus, Library, OutputDevice, PlaybackState,
-    PlayerError, PlayerSnapshot, Playlist, Track, TrackId,
+    Command, Details, Downloader, Event, FAVORITES, Folder, FolderStatus, Library, OutputDevice,
+    PlaybackState, PlayerError, PlayerSnapshot, Playlist, Track, TrackId,
 };
 
 use crate::i18n::{message, t};
 use crate::index::{Found, Index};
+use crate::link::Link;
 use crate::nav::{Detail, Place, ViewState};
 use crate::prefs::Prefs;
 use crate::songs::Songs;
@@ -33,6 +34,8 @@ pub enum Page {
     Genres,
     Folders,
     Playlists,
+    /// Music from a link (§28).
+    Download,
     /// Opened by the button on the PlayerBar, not in the sidebar.
     Queue,
     /// At the bottom of the sidebar, not in `ALL` (§19).
@@ -40,7 +43,7 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 7] = [
+    pub const ALL: [Page; 8] = [
         Page::Home,
         Page::Songs,
         Page::Albums,
@@ -48,6 +51,7 @@ impl Page {
         Page::Genres,
         Page::Folders,
         Page::Playlists,
+        Page::Download,
     ];
 
     pub fn name(self) -> &'static str {
@@ -59,6 +63,7 @@ impl Page {
             Page::Genres => t("page-genres"),
             Page::Folders => t("page-folders"),
             Page::Playlists => t("page-playlists"),
+            Page::Download => t("page-download"),
             Page::Queue => t("page-queue"),
             Page::Settings => t("page-settings"),
         }
@@ -132,6 +137,8 @@ pub enum Toast {
         skipped: Option<bool>,
     },
     AllFailed,
+    /// `yt-dlp` could not be updated; the old one is still used.
+    NotUpdated,
     /// `failed` of `total` files were not moved to the trash.
     NotDeleted {
         failed: usize,
@@ -258,6 +265,7 @@ pub struct State {
     pub thumbs: Thumbs,
     pub backdrop: Backdrop,
     pub prefs: Prefs,
+    pub link: Link,
     /// Animation is disabled in the OS.
     pub reduced_motion: bool,
     /// Equalizer time; advances only while playing.
@@ -323,6 +331,7 @@ impl Default for State {
             thumbs: Thumbs::default(),
             backdrop: Backdrop::default(),
             prefs: Prefs::default(),
+            link: Link::default(),
             reduced_motion: false,
             beat: 0.0,
             unmuted: 0.0,
@@ -367,6 +376,16 @@ impl State {
                 (self.index, self.found) = (None, None);
             }
             Event::Folders(folders) => self.folders = folders,
+            Event::Downloader(tool) => {
+                let failed = matches!(tool, Downloader::Failed(_));
+                if failed && self.link.installed {
+                    self.toast = Some((Toast::NotUpdated, now));
+                }
+                self.link.installed |= tool == Downloader::Ready;
+                self.link.tool = Some(tool);
+            }
+            Event::Resolved { request, result } => self.link.resolved(request, result),
+            Event::Downloads(downloads) => self.link.downloads = downloads,
             Event::Queue { tracks, current } => self.queue = (tracks, current),
             Event::Playlists(lists) => self.playlists = lists,
             Event::MostPlayed(top) => self.most_played = top,

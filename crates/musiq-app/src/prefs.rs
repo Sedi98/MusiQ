@@ -1,7 +1,7 @@
 //! UI settings (docs/pages.md §19): theme, animation, gapless, crossfade, ReplayGain, audio output device and equalizer. Kept apart from the core's
 //! postcard files: adding a field there would turn the library into `.bak`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use cpui::Appearance;
 use musiq_core::api::{EQ_MAX_DB, OutputDevice, ReplayGain};
@@ -70,6 +70,8 @@ pub struct Prefs {
     pub panel: bool,
     /// Tag of the interface language; `None` = the system's.
     pub language: Option<&'static str>,
+    /// Folder of downloaded music; `None` = `MusiQ` in the Music folder.
+    pub download_dir: Option<PathBuf>,
 }
 
 impl Default for Prefs {
@@ -85,6 +87,7 @@ impl Default for Prefs {
             bands: [0; 10],
             panel: true,
             language: None,
+            download_dir: None,
         }
     }
 }
@@ -118,6 +121,9 @@ impl Prefs {
                 Some(("equalizer", "on")) => prefs.equalizer = true,
                 Some(("panel", "off")) => prefs.panel = false,
                 Some(("language", tag)) => prefs.language = i18n::known(tag),
+                Some(("download_dir", dir)) if Path::new(dir).is_absolute() => {
+                    prefs.download_dir = Some(dir.into());
+                }
                 Some(("bands", values)) => {
                     let values: Option<Vec<i8>> = values
                         .split(',')
@@ -164,6 +170,10 @@ impl Prefs {
         if let Some(language) = self.language {
             text.push_str(&format!("language={language}\n"));
         }
+        // A path that is not UTF-8 is not kept.
+        if let Some(dir) = self.download_dir.as_deref().and_then(Path::to_str) {
+            text.push_str(&format!("download_dir={dir}\n"));
+        }
         if let Some(device) = &self.device {
             let name = device.name.replace(['\r', '\n'], " ");
             text.push_str(&format!("device={}\ndevice_name={name}\n", device.id));
@@ -197,6 +207,7 @@ mod tests {
                     bands: [-12, -3, 0, 1, 2, 3, 4, 5, 6, 12],
                     panel: animations,
                     language: animations.then_some("zh-TW"),
+                    download_dir: animations.then(|| std::env::temp_dir().join("ə = b")),
                     device: animations.then(|| OutputDevice {
                         id: "alsa:hw:CARD=PCH,DEV=0".into(),
                         name: "DAC = 24 bit".into(),

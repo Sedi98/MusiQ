@@ -31,7 +31,7 @@ apps:
   musiq:
     command: bin/musiq
     extensions: [gnome]
-    plugs: [home, removable-media, audio-playback, wayland, x11]
+    plugs: [home, removable-media, audio-playback, wayland, x11, network]
     slots: [mpris]
 
 parts:
@@ -44,6 +44,7 @@ parts:
       musiq-512.png: usr/share/icons/hicolor/512x512/apps/musiq.png
       doc: usr/share/doc/musiq
     stage-packages:
+      - curl
       - libasound2t64
       - libasound2-data
       - libasound2-plugins

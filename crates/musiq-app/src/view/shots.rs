@@ -655,3 +655,126 @@ fn shots() {
     untagged.open_section(Page::Albums);
     save(&dir, "no-albums", theme::light(), size, untagged);
 }
+
+#[test]
+#[ignore = "writes PNGs, needs MUSIQ_SHOTS"]
+fn download_shots() {
+    use musiq_core::api::{
+        Download, DownloadError, DownloadRequest, DownloadState, Downloader, Preview,
+    };
+
+    if let Ok(tag) = std::env::var("MUSIQ_LANG") {
+        crate::i18n::init(Some(&tag));
+    }
+    let dir = PathBuf::from(std::env::var_os("MUSIQ_SHOTS").expect("MUSIQ_SHOTS"));
+    let mut jpeg = Vec::new();
+    image::RgbImage::from_fn(300, 300, |x, y| {
+        image::Rgb([90, (x / 2) as u8, (y / 2) as u8])
+    })
+    .write_to(
+        &mut std::io::Cursor::new(&mut jpeg),
+        image::ImageFormat::Jpeg,
+    )
+    .unwrap();
+    let request = |title: &str| {
+        Arc::new(DownloadRequest {
+            url: "https://youtube.com/watch?v=a".into(),
+            title: title.into(),
+            artist: "Aurora".into(),
+            album: String::new(),
+            duration: None,
+            cover: None,
+            folder: "m".into(),
+        })
+    };
+    let downloads = [
+        ("Song 4, Atoll", DownloadState::Running(62)),
+        (
+            "Echoes of unspoken words on the iron bridge",
+            DownloadState::Queued,
+        ),
+        (
+            "The road home",
+            DownloadState::Failed(DownloadError::Network),
+        ),
+    ]
+    .into_iter()
+    .zip(1..)
+    .map(|((title, state), id)| Download {
+        id,
+        request: request(title),
+        state,
+    })
+    .collect::<Vec<_>>();
+    let page = |tool: Downloader, extra: Vec<Event>| {
+        let mut events = vec![
+            all_folders(),
+            Event::Library(catalog()),
+            Event::Downloader(tool),
+        ];
+        events.extend(extra);
+        let mut s = state(events);
+        s.page = Page::Download;
+        s.prefs.download_dir = Some("m".into());
+        s
+    };
+    let preview = || {
+        let mut s = page(
+            Downloader::Ready,
+            vec![Event::Downloads(downloads.clone().into())],
+        );
+        s.link.url = "https://youtube.com/watch?v=Xq7LmA2".into();
+        s.link.look_up();
+        s.link.resolved(
+            1,
+            Ok(Preview {
+                url: s.link.url.clone(),
+                title: "Midnight".into(),
+                artist: Some("Aurora".into()),
+                album: Some("Midnight".into()),
+                duration: Some(std::time::Duration::from_secs(228)),
+                site: "youtube.com".into(),
+                size: Some(4_600_000),
+                cover: Some(jpeg.clone().into()),
+            }),
+        );
+        s
+    };
+    for (theme, suffix) in [(theme::light(), "light"), (theme::dark(), "dark")] {
+        for (w, h, size) in [(1280.0, 800.0, "wide"), (800.0, 500.0, "min")] {
+            let mut failed = page(Downloader::Ready, Vec::new());
+            failed.link.url = "https://example.com/x".into();
+            failed.link.look_up();
+            failed.link.resolved(1, Err(DownloadError::Unavailable));
+            let states = [
+                ("missing", page(Downloader::Missing, Vec::new())),
+                ("preview", preview()),
+                ("failed", failed),
+            ];
+            // The usual case: a song is loaded, so the right panel is open.
+            if size == "wide" {
+                let mut with_panel = now_playing(0);
+                let ready = preview();
+                with_panel.link = ready.link;
+                with_panel.prefs.download_dir = Some("m".into());
+                with_panel.open_section(Page::Download);
+                save(
+                    &dir,
+                    &format!("dl-playing-{suffix}"),
+                    theme,
+                    (w, h),
+                    with_panel,
+                );
+            }
+            for (name, s) in states {
+                save(
+                    &dir,
+                    &format!("dl-{name}-{size}-{suffix}"),
+                    theme,
+                    (w, h),
+                    s,
+                );
+            }
+        }
+    }
+}

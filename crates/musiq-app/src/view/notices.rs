@@ -76,6 +76,10 @@ pub fn toast(ui: &mut Ui<'_>, state: &mut State) {
             t("playlist-not-exported-description").to_owned(),
         ),
         Toast::AllFailed => (t("file-unreadable"), t("all-failed").to_owned()),
+        Toast::NotUpdated => (
+            t("download-not-updated"),
+            t("download-not-updated-description").to_owned(),
+        ),
         Toast::NotDeleted { failed, total } => {
             let text = if *total == 1 {
                 t("file-not-deleted-description").to_owned()

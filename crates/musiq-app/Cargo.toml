@@ -38,7 +38,7 @@ section = "sound"
 priority = "optional"
 extended-description = "MusiQ is an offline music player written in Rust with CPUI."
 # cpui loads the Wayland, X11, xkbcommon and fontconfig libraries at run time.
-depends = "libc6 (>= 2.39), libgcc-s1, libasound2t64 | libasound2, libdbus-1-3, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libfontconfig1"
+depends = "curl, libc6 (>= 2.39), libgcc-s1, libasound2t64 | libasound2, libdbus-1-3, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libfontconfig1"
 assets = [
   ["target/release/musiq", "usr/bin/musiq", "755"],
   ["../../packaging/linux/musiq.desktop", "usr/share/applications/musiq.desktop", "644"],
@@ -61,6 +61,7 @@ assets = [
 ]
 
 [package.metadata.generate-rpm.requires]
+curl = "*"
 libxkbcommon = "*"
 libxkbcommon-x11 = "*"
 libwayland-client = "*"

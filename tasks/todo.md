@@ -355,3 +355,11 @@ Notes:
 - [ ] Check in a real window (maintainer); Linux/macOS not checked
 
 Note: `real_scan_events_end_ready_without_a_scan_line` failed once with 5/6 tracks and passed on later runs.
+
+## Download from a link (2026-12-31)
+
+- [x] Mockups (3 variants); maintainer chose "B, preview first"
+- [x] Maintainer decisions: MusiQ installs `yt-dlp` itself; original M4A / MP3 only, no `ffmpeg`
+- [x] Core `download/`, UI page, 21 languages, docs, packaging (`curl`, snap `network`)
+- [x] Network tests (`cargo test -p musiq-core real_download -- --ignored`): install, look-up, download, cancel, library (Windows)
+- [ ] Check in a real window (maintainer); Linux, macOS and the snap not checked

@@ -21,6 +21,7 @@ Last updated: 2026-12-28
 | Resampling | rubato | 5.2 | FFT resampler, only when the file rate differs from the device rate |
 | Disk storage | serde + postcard | 1 / 1 | binary format, version in the header |
 | Deletion (OS trash) | trash | 5.4 | returns an error on a disk without a trash, never deletes permanently |
+| Downloading from links | [yt-dlp](https://github.com/yt-dlp/yt-dlp) (external program), system `curl` | | not bundled: installed on request; `serde_json` reads its output, `sha2` checks the file |
 | OS folders | dirs | 6 | Windows: `%LOCALAPPDATA%` (library), `%APPDATA%` (volume) |
 
 ## UI: why cpui and not GPUI

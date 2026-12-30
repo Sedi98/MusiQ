@@ -3,6 +3,7 @@
 
 pub mod backdrop;
 mod browse;
+mod download;
 mod folders;
 mod menu;
 mod notices;
@@ -66,6 +67,9 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     // cpui delivers it in only one pass (`view/tests.rs`).
     if let Some([path]) = ui.file_dialog_result(folders::FOLDER_DIALOG) {
         out.push(Command::ScanFolder(path.clone()));
+    }
+    if let Some([path]) = ui.file_dialog_result(download::DIALOG) {
+        state.prefs.download_dir = Some(path.clone());
     }
     // The device list is requested again each time Settings opens.
     if state.page != Page::Settings {

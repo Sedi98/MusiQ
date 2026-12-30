@@ -4,6 +4,7 @@ mod app;
 mod collate;
 mod i18n;
 mod index;
+mod link;
 mod media;
 mod nav;
 mod prefs;

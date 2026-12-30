@@ -55,7 +55,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, glass: &Glass) {
     });
 }
 
-/// In a short window eight items are squeezed until they fit the panel.
+/// In a short window nine items are squeezed until they fit the panel.
 fn item_height(ui: &Ui<'_>, device_error: bool, scanning: bool) -> f32 {
     let mut free = ui.window_size().1 - titlebar::HEIGHT - PLAYER_BAR - 2.0 * GAP;
     if device_error {
@@ -73,6 +73,7 @@ fn item_height(ui: &Ui<'_>, device_error: bool, scanning: bool) -> f32 {
 fn short(page: Page) -> &'static str {
     match page {
         Page::Songs => t("page-songs-short"),
+        Page::Download => t("page-download-short"),
         _ => page.name(),
     }
 }
@@ -103,6 +104,7 @@ fn item(ui: &mut Ui<'_>, page: Page, height: f32, color: Color, selected: bool) 
             Page::Genres => p.icon(IconName::Tag, place, color),
             Page::Folders => p.icon(IconName::Folder, place, color),
             Page::Playlists => p.icon(IconName::Heart, place, color),
+            Page::Download => p.icon(IconName::Download, place, color),
             Page::Queue => p.icon(IconName::List, place, color),
             Page::Settings => p.icon(IconName::Gear, place, color),
             // `IconName` has no disc.

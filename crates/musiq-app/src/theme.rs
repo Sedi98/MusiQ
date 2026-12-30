@@ -34,7 +34,7 @@ pub struct Glass {
     /// Colors of the three radial background gradients (`glow-1..3`).
     pub glow: [Color; 3],
     /// Sidebar icons, in `Page::ALL` order.
-    pub nav: [Color; 7],
+    pub nav: [Color; 8],
 }
 
 pub const GLASS_LIGHT: Glass = Glass {
@@ -55,6 +55,7 @@ pub const GLASS_LIGHT: Glass = Glass {
         Color::hex(0x0F766E),
         Color::hex(0xA16207),
         Color::hex(0xBE185D),
+        Color::hex(0x0E7490),
     ],
 };
 
@@ -76,6 +77,7 @@ pub const GLASS_DARK: Glass = Glass {
         Color::hex(0x5ED3C6),
         Color::hex(0xE8C15A),
         Color::hex(0xF48FB1),
+        Color::hex(0x67D4F0),
     ],
 };
 

@@ -4,7 +4,7 @@ use crate::i18n::t;
 use cpui::{IconName, Key, Shortcut, Style, Ui};
 use musiq_core::api::Command;
 
-use super::{browse, folders, panel, playlists, queue, settings, tracks};
+use super::{browse, download, folders, panel, playlists, queue, settings, tracks};
 use crate::nav::Detail;
 use crate::state::{Content, Page, State};
 use crate::theme::Glass;
@@ -21,6 +21,11 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, glass: &Glass, out: &mut Vec<Com
             // The Folders page has its own empty state (§17).
             if !searching && state.detail.is_none() && state.page == Page::Folders {
                 folders::draw(ui, state, out);
+                return;
+            }
+            // Works with an empty library too.
+            if !searching && state.detail.is_none() && state.page == Page::Download {
+                download::draw(ui, state, out);
                 return;
             }
             // Also opens with an empty library.

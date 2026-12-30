@@ -124,6 +124,16 @@ pub fn start(dirs: Option<Dirs>, notify: Notify) -> (Core, Receiver<Event>) {
         crate::watcher::run(watch_tasks, watch_own, watch_msgs, watch_scans);
     });
 
+    let downloads = dirs.as_ref().map(|dirs| {
+        let (tasks, inbox) = channel();
+        let (own, msgs) = (tasks.clone(), msgs.clone());
+        let (tools, staging) = (dirs.data.join("bin"), dirs.cache.join("downloads"));
+        let thread = spawn("musiq-downloads", move || {
+            crate::download::run(inbox, own, msgs, tools, staging);
+        });
+        (tasks, thread)
+    });
+
     let output_msgs = msgs.clone();
     let import_msgs = msgs.clone();
     let controller = spawn("musiq-controller", move || {
@@ -138,6 +148,9 @@ pub fn start(dirs: Option<Dirs>, notify: Notify) -> (Core, Receiver<Event>) {
         controller.set_watcher(watches);
         if let Some(covers) = covers {
             controller.set_covers(covers);
+        }
+        if let Some((tasks, _)) = &downloads {
+            controller.set_downloads(tasks.clone());
         }
         if let Some(dirs) = dirs {
             controller.restore(dirs);
@@ -167,6 +180,11 @@ pub fn start(dirs: Option<Dirs>, notify: Notify) -> (Core, Receiver<Event>) {
             controller.save_if_due();
         }
         controller.flush();
+        // No download process may outlive the app.
+        if let Some((tasks, thread)) = downloads {
+            let _ = tasks.send(crate::download::Task::Shutdown);
+            let _ = thread.join();
+        }
     });
 
     let core = Core {
