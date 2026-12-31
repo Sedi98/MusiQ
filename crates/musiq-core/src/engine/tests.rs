@@ -181,14 +181,23 @@ impl Rig {
         }
     }
 
-    /// The engine loop + callback, until `done` is true.
+    /// The engine loop + callback, until `done` is true. Fails when the audio stops
+    /// moving, not when it is slow: in lockstep a loaded machine plays slower than
+    /// real time.
     fn run_until(&mut self, done: impl Fn(&Self) -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let started = Instant::now();
+        let mut moved = (self.counters(), started);
         let mut buffer = vec![0.0f32; self.buffer];
         while !done(self) {
+            let counters = self.counters();
+            if counters != moved.0 {
+                moved = (counters, Instant::now());
+            }
             assert!(
-                Instant::now() < deadline,
-                "stuck: {:?} {:?} {:?}",
+                // The total limit ends a run whose audio moves forever.
+                moved.1.elapsed() < Duration::from_secs(20)
+                    && started.elapsed() < Duration::from_secs(120),
+                "stuck: (read, written) {counters:?} {:?} {:?} {:?}",
                 self.player.as_ref().map(|p| p.state),
                 self.tracks,
                 self.errors
@@ -227,6 +236,11 @@ impl Rig {
 
     fn is(&self, state: PlaybackState) -> bool {
         self.player.as_ref().is_some_and(|p| p.state == state)
+    }
+
+    fn counters(&self) -> (u64, u64) {
+        let written = self.device.borrow().shared.written.load(Ordering::Acquire);
+        (self.read(), written)
     }
 
     fn read(&self) -> u64 {
