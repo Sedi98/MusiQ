@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Fixed
 - A folder scan no longer shows as finished for a moment before all its songs are in the library.
+- Linux: a D-Bus deadlock in a dependency (RUSTSEC-2026-0752) is fixed.
 
 ## [0.3.0]
 
