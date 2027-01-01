@@ -165,6 +165,102 @@ pub enum Command {
     Download(Arc<DownloadRequest>),
     /// Stops a download or removes a failed one (`Download::id`).
     CancelDownload(u64),
+    /// Asks for the latest release of MusiQ; the replies are `Event::Update`.
+    CheckUpdate,
+    /// Downloads the release last reported as `Update::Available`. Only for one with
+    /// `Release::automatic`.
+    InstallUpdate,
+}
+
+/// A release newer than the running one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Release {
+    /// "0.4.0".
+    pub version: String,
+    /// The changelog sections of every newer version, Markdown; may be empty.
+    pub notes: String,
+    /// This copy can download and install it by itself.
+    pub automatic: bool,
+}
+
+impl Release {
+    /// The release page, for copies that cannot update themselves.
+    pub fn page(&self) -> String {
+        format!(
+            "https://github.com/Sedi98/MusiQ/releases/tag/v{}",
+            self.version
+        )
+    }
+}
+
+/// The state of updating MusiQ itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Update {
+    Checking,
+    /// The running version is the newest.
+    Current,
+    Available(Arc<Release>),
+    Downloading(Arc<Release>),
+    /// Downloaded and verified: the UI starts `Restart` and quits.
+    Ready(Arc<Release>, Restart),
+    /// `release` is `None` if the check itself failed.
+    Failed {
+        release: Option<Arc<Release>>,
+        error: UpdateError,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateError {
+    Network,
+    /// The file could not be written.
+    Disk,
+    /// The downloaded file is not the published one.
+    Checksum,
+    /// The installer did not start, or anything else.
+    Other,
+}
+
+/// What finishes an update after the app has quit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Restart {
+    /// The Windows installer, and the folder to update.
+    Setup { installer: PathBuf, dir: PathBuf },
+    /// The AppImage, already replaced.
+    AppImage(PathBuf),
+}
+
+impl Restart {
+    /// Starts the installer or the new version; it waits for this process to end.
+    pub fn launch(&self) -> std::io::Result<()> {
+        match self {
+            #[cfg(windows)]
+            Restart::Setup { installer, dir } => {
+                use std::os::windows::process::CommandExt;
+                // `/D=` must be last and unquoted, even with spaces.
+                let mut target = std::ffi::OsString::from("/D=");
+                target.push(dir);
+                std::process::Command::new(installer)
+                    .args(["/S", "/UPDATE"])
+                    .raw_arg(target)
+                    .spawn()
+                    .map(drop)
+            }
+            #[cfg(unix)]
+            Restart::AppImage(file) => {
+                use std::os::unix::process::CommandExt;
+                let wait = r#"while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; exec "$1""#;
+                std::process::Command::new("sh")
+                    .args(["-c", wait])
+                    .arg(std::process::id().to_string())
+                    .arg(file)
+                    .process_group(0)
+                    .spawn()
+                    .map(drop)
+            }
+            _ => Err(std::io::ErrorKind::Unsupported.into()),
+        }
+    }
 }
 
 /// The state of the program that does the downloading.
@@ -589,6 +685,7 @@ pub enum Event {
     },
     /// Waiting, running and failed downloads, oldest first.
     Downloads(Arc<[Download]>),
+    Update(Update),
 }
 
 #[cfg(test)]

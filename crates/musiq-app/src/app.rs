@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use cpui::{AppControl, Ui, Window};
 use cpui_desktop::SingleInstance;
-use musiq_core::api::{Command, Event};
+use musiq_core::api::{Command, Event, Update, UpdateError};
 use musiq_core::{Core, Dirs};
 
 use crate::prefs::Prefs;
@@ -40,6 +40,8 @@ pub struct App {
     grow: bool,
     /// Last file open: Explorer starts a separate process for each selected file.
     opened: Instant,
+    /// An installer is waiting for this process to end.
+    quitting: bool,
     /// Must stay the last field: the name is released after `core` has finished
     /// writing its files.
     instance: Option<SingleInstance>,
@@ -67,6 +69,7 @@ impl App {
             was_mini: mini,
             grow: false,
             opened: Instant::now(),
+            quitting: false,
             instance,
         }
     }
@@ -101,7 +104,8 @@ impl cpui::App for App {
             open(core, &mut self.opening);
         }
         // Same as the default `update`: otherwise a windowless process would keep the name.
-        if app.windows().is_empty() {
+        // An update quits the same way, so core and the settings are written first.
+        if self.quitting || app.windows().is_empty() {
             app.quit();
         }
     }
@@ -124,6 +128,8 @@ impl cpui::App for App {
             core.send(equalizer(&state.prefs));
             core.send(Command::SetGapless(state.prefs.gapless));
             core.send(Command::SetReplayGain(state.prefs.replay_gain));
+            // A newer version is offered in a dialog; offline, nothing is shown.
+            core.send(Command::CheckUpdate);
             let waker = ui.waker();
             let events = media::start(&core, events, window_handle(ui), placeholder, move || {
                 waker.wake();
@@ -133,8 +139,31 @@ impl cpui::App for App {
         open(core, &mut self.opening);
         let now = Instant::now();
         for event in events.try_iter() {
+            // Started here, not in core: events are not read while minimized, and an
+            // installer must not wait for an app that does not know it has to quit.
+            let restart = match &event {
+                Event::Update(Update::Ready(release, restart)) => {
+                    Some((release.clone(), restart.clone()))
+                }
+                _ => None,
+            };
             if let Some(command) = self.state.apply(event, now) {
                 core.send(command);
+            }
+            if let Some((release, restart)) = restart {
+                match restart.launch() {
+                    Ok(()) => {
+                        self.quitting = true;
+                        ui.waker().wake();
+                    }
+                    Err(error) => {
+                        eprintln!("the update did not start: {error}");
+                        self.state.update = Some(Update::Failed {
+                            release: Some(release),
+                            error: UpdateError::Other,
+                        });
+                    }
+                }
             }
         }
         let mut commands = Vec::new();

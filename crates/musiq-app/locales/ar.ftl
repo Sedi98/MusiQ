@@ -440,3 +440,21 @@ download-error-other = فشل التنزيل.
 download-found = تم العثور على الأغنية. يمكنك تعديل بياناتها قبل التنزيل.
 download-not-updated = لم يتم تحديث yt-dlp
 download-not-updated-description = ما زال الإصدار القديم مستخدماً. تحقق من اتصال الإنترنت وأعد المحاولة.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = يتوفر MusiQ { $version }
+update-restarts = سيُغلق MusiQ ويثبّت التحديث ثم يُفتح من جديد.
+update-manual = نزّل الإصدار الجديد من صفحة الإصدار.
+update-install = تنزيل وتثبيت
+update-open = فتح صفحة الإصدار
+update-downloading = جارٍ تنزيل التحديث…
+update-installing = جارٍ التثبيت…
+update-changes = ما الجديد
+update-check = التحقق من وجود تحديثات
+update-checking = جارٍ التحقق من وجود تحديثات…
+update-current = MusiQ محدَّث.
+update-error-network = تعذّر الاتصال. تحقق من اتصالك بالإنترنت.
+update-error-disk = تعذّر حفظ التحديث.
+update-error-checksum = الملف المنزَّل تالف. حاول مرة أخرى.
+update-error-other = فشل التحديث.
+update-later = لاحقًا

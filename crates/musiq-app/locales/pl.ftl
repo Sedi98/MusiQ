@@ -410,3 +410,21 @@ download-error-other = Pobieranie nie powiodło się.
 download-found = Znaleziono utwór. Przed pobraniem możesz zmienić jego dane.
 download-not-updated = Nie zaktualizowano yt-dlp
 download-not-updated-description = Nadal używana jest stara wersja. Sprawdź połączenie i spróbuj ponownie.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = Dostępny jest MusiQ { $version }
+update-restarts = MusiQ zamknie się, zainstaluje aktualizację i otworzy ponownie.
+update-manual = Pobierz nową wersję ze strony wydania.
+update-install = Pobierz i zainstaluj
+update-open = Otwórz stronę wydania
+update-downloading = Pobieranie aktualizacji…
+update-installing = Instalowanie…
+update-changes = Co nowego
+update-check = Sprawdź aktualizacje
+update-checking = Sprawdzanie aktualizacji…
+update-current = MusiQ jest aktualny.
+update-error-network = Nie można się połączyć. Sprawdź połączenie z internetem.
+update-error-disk = Nie udało się zapisać aktualizacji.
+update-error-checksum = Pobrany plik jest uszkodzony. Spróbuj ponownie.
+update-error-other = Aktualizacja nie powiodła się.
+update-later = Później

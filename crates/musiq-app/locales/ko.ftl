@@ -365,3 +365,21 @@ download-error-other = 다운로드에 실패했습니다.
 download-found = 노래를 찾았습니다. 다운로드하기 전에 정보를 바꿀 수 있습니다.
 download-not-updated = yt-dlp를 업데이트하지 못했습니다
 download-not-updated-description = 이전 버전을 계속 사용합니다. 인터넷 연결을 확인하고 다시 시도하세요.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version }을(를) 사용할 수 있습니다
+update-restarts = MusiQ가 종료되고 업데이트를 설치한 뒤 다시 열립니다.
+update-manual = 릴리스 페이지에서 새 버전을 다운로드하세요.
+update-install = 다운로드 및 설치
+update-open = 릴리스 페이지 열기
+update-downloading = 업데이트 다운로드 중…
+update-installing = 설치 중…
+update-changes = 새로운 기능
+update-check = 업데이트 확인
+update-checking = 업데이트 확인 중…
+update-current = MusiQ가 최신 버전입니다.
+update-error-network = 연결할 수 없습니다. 인터넷 연결을 확인하세요.
+update-error-disk = 업데이트를 저장할 수 없습니다.
+update-error-checksum = 다운로드한 파일이 손상되었습니다. 다시 시도하세요.
+update-error-other = 업데이트에 실패했습니다.
+update-later = 나중에

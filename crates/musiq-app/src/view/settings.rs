@@ -1,8 +1,11 @@
 //! Settings page (§19).
 
 use crate::i18n::{self, LANGUAGES, t, tr};
-use cpui::{Theme, Ui};
-use musiq_core::api::{EQ_BANDS, EQ_MAX_DB, OutputDevice, ReplayGain};
+use crate::theme;
+use cpui::{FontWeight, IconName, Theme, Ui};
+use musiq_core::api::{
+    Command, EQ_BANDS, EQ_MAX_DB, OutputDevice, Release, ReplayGain, Update, UpdateError,
+};
 
 use super::page::heading;
 use super::shortcuts::HELP;
@@ -10,9 +13,13 @@ use super::widgets::{toggle, vslider};
 use crate::prefs::{CROSSFADES, EQ_PRESETS, ThemeMode};
 use crate::state::{Page, State, count, plural};
 
-pub fn draw(ui: &mut Ui<'_>, state: &mut State) {
+pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     heading(ui, state.page.name());
     ui.scroll().w_fill().h_fill().gap(8).children(|ui| {
+        // At the top: a new version must be seen without scrolling.
+        if let Some((release, status)) = offered(state.update.as_ref()) {
+            ui.key("update", |ui| update(ui, release, status, out));
+        }
         ui.key("theme", |ui| appearance(ui, state));
         ui.key("language", |ui| language(ui, state));
         ui.key("motion", |ui| motion(ui, state));
@@ -26,13 +33,208 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State) {
         }
         ui.key("library", |ui| library(ui, state));
         ui.key("shortcuts", shortcuts);
-        ui.key("about", |ui| {
-            card(ui, t("about"), "", |ui| {
-                let version = env!("CARGO_PKG_VERSION");
-                ui.text(format_args!("MusiQ {version}")).text_sm().muted();
+        ui.key("about", |ui| about(ui, state, out));
+    });
+}
+
+fn about(ui: &mut Ui<'_>, state: &State, out: &mut Vec<Command>) {
+    let checking = state.update == Some(Update::Checking);
+    let note = match &state.update {
+        Some(Update::Checking) => t("update-checking"),
+        Some(Update::Current) => t("update-current"),
+        Some(Update::Failed {
+            release: None,
+            error,
+        }) => failure(*error),
+        _ => "",
+    };
+    card(ui, t("about"), note, |ui| {
+        let version = env!("CARGO_PKG_VERSION");
+        ui.text(format_args!("MusiQ {version}")).text_sm().muted();
+        // A newer version that was already found has its own card.
+        if !checking && offered(state.update.as_ref()).is_none() {
+            let response = ui.button(t("update-check")).outline().response();
+            if response.clicked() {
+                ui.clear_focus();
+                out.push(Command::CheckUpdate);
+            }
+        }
+    });
+}
+
+/// Where a newer version is in being installed.
+#[derive(Clone, Copy)]
+enum Status {
+    Offered,
+    Downloading,
+    Installing,
+    Failed(UpdateError),
+}
+
+fn offered(update: Option<&Update>) -> Option<(&Release, Status)> {
+    Some(match update? {
+        Update::Available(release) => (release, Status::Offered),
+        Update::Downloading(release) => (release, Status::Downloading),
+        Update::Ready(release, _) => (release, Status::Installing),
+        Update::Failed {
+            release: Some(release),
+            error,
+        } => (release, Status::Failed(*error)),
+        _ => return None,
+    })
+}
+
+fn failure(error: UpdateError) -> &'static str {
+    t(match error {
+        UpdateError::Network => "update-error-network",
+        UpdateError::Disk => "update-error-disk",
+        UpdateError::Checksum => "update-error-checksum",
+        UpdateError::Other => "update-error-other",
+    })
+}
+
+const UPDATE_DIALOG: &str = "update";
+/// Largest height of the change list in the dialog.
+const NOTES: f32 = 240.0;
+
+/// Offers a newer version once per run, over whatever page is open.
+pub(super) fn update_dialog(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
+    if state.update_dismissed {
+        return;
+    }
+    let Some((release, status)) = offered(state.update.as_ref()) else {
+        return;
+    };
+    // It does not fit the mini window, and another dialog is finished first.
+    let busy = state.mini
+        || state.editing.is_some()
+        || state.naming.is_some()
+        || state.trashing.is_some()
+        || state.deleting.is_some()
+        || state.removing.is_some();
+    if !state.update_opened && busy {
+        return;
+    }
+    state.menu_open = true;
+    if !std::mem::replace(&mut state.update_opened, true) {
+        ui.open_dialog(UPDATE_DIALOG);
+    }
+    let name = tr!("update-available", version = release.version.as_str());
+    let height = NOTES.min(ui.window_size().1 - 300.0);
+    let (mut close, mut go) = (false, false);
+    ui.with_theme(theme::dialog(ui.theme()), |ui| {
+        ui.dialog(UPDATE_DIALOG).title(&name).children(|ui| {
+            ui.text(note(release, status)).text_sm().muted();
+            if !release.notes.is_empty() {
+                ui.scroll()
+                    .w_fill()
+                    .max_h(height)
+                    .pr(12)
+                    .gap(4)
+                    .children(|ui| {
+                        entries(ui, &release.notes);
+                    });
+            }
+            ui.row().w_fill().gap(8).children(|ui| {
+                ui.spacer();
+                let later = match status {
+                    Status::Offered | Status::Failed(_) => t("update-later"),
+                    Status::Downloading | Status::Installing => t("close"),
+                };
+                close = ui.button(later).outline().response().clicked();
+                if matches!(status, Status::Offered | Status::Failed(_)) {
+                    go = ui.button(action(release)).primary().response().clicked();
+                }
             });
         });
     });
+    if go {
+        start(release, out);
+        // The release page is in the browser now; an installation is followed here.
+        close |= !release.automatic;
+    }
+    if close || ui.dialog_dismissed(UPDATE_DIALOG) {
+        ui.close_dialog(UPDATE_DIALOG);
+        state.update_dismissed = true;
+        ui.request_repaint();
+    }
+}
+
+fn note(release: &Release, status: Status) -> &'static str {
+    match status {
+        Status::Offered if release.automatic => t("update-restarts"),
+        Status::Offered => t("update-manual"),
+        Status::Downloading => t("update-downloading"),
+        Status::Installing => t("update-installing"),
+        Status::Failed(error) => failure(error),
+    }
+}
+
+fn action(release: &Release) -> &'static str {
+    if release.automatic {
+        t("update-install")
+    } else {
+        t("update-open")
+    }
+}
+
+fn start(release: &Release, out: &mut Vec<Command>) {
+    if release.automatic {
+        out.push(Command::InstallUpdate);
+    } else {
+        open(&release.page());
+    }
+}
+
+/// The new version, its button and what changed.
+fn update(ui: &mut Ui<'_>, release: &Release, status: Status, out: &mut Vec<Command>) {
+    let name = tr!("update-available", version = release.version.as_str());
+    card(ui, &name, note(release, status), |ui| {
+        if matches!(status, Status::Downloading | Status::Installing) {
+            return;
+        }
+        let button = ui.button(action(release)).icon(IconName::Download);
+        if button.primary().response().clicked() {
+            ui.clear_focus();
+            start(release, out);
+        }
+    });
+    if !release.notes.is_empty() {
+        ui.key("notes", |ui| changes(ui, &release.notes));
+    }
+}
+
+/// Opens the page in the OS browser; does nothing on failure.
+fn open(url: &str) {
+    let program = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    match std::process::Command::new(program).arg(url).spawn() {
+        // No zombie left; explorer returns 1 even on success, so the result is ignored.
+        Ok(mut child) => {
+            std::thread::spawn(move || child.wait());
+        }
+        Err(error) => eprintln!("could not open the browser: {error}"),
+    }
+}
+
+/// The changelog sections: version and group headings, and the entries.
+fn changes(ui: &mut Ui<'_>, notes: &str) {
+    ui.column()
+        .w_fill()
+        .pl(8)
+        .pr(16)
+        .py(8)
+        .gap(4)
+        .children(|ui| {
+            ui.text(t("update-changes")).font_semibold();
+            entries(ui, notes);
+        });
+    ui.separator();
 }
 
 /// One setting: name and description on the left, control on the right.
@@ -372,5 +574,25 @@ fn opaque_muted(theme: Theme) -> Theme {
     Theme {
         muted: theme.surface.mix(theme.foreground, 0.08),
         ..theme
+    }
+}
+
+fn entries(ui: &mut Ui<'_>, notes: &str) {
+    for (i, line) in notes.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        ui.key(i, |ui| {
+            if let Some(version) = line.strip_prefix("## ") {
+                let version = version.replace(['[', ']'], "");
+                ui.text(version).text_sm().font_weight(FontWeight::SEMIBOLD);
+            } else if let Some(group) = line.strip_prefix("### ") {
+                ui.text(group).text_sm().muted();
+            } else if let Some(entry) = line.strip_prefix("- ") {
+                ui.text(format_args!("• {entry}")).text_sm();
+            } else {
+                ui.text(line.trim()).text_sm();
+            }
+        });
     }
 }

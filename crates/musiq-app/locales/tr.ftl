@@ -380,3 +380,21 @@ download-error-other = İndirme başarısız oldu.
 download-found = Şarkı bulundu. İndirmeden önce bilgilerini değiştirebilirsiniz.
 download-not-updated = yt-dlp güncellenmedi
 download-not-updated-description = Eski sürüm kullanılmaya devam ediyor. İnternet bağlantınızı kontrol edip yeniden deneyin.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } kullanıma hazır
+update-restarts = MusiQ kapanacak, güncellemeyi kurup yeniden açılacak.
+update-manual = Yeni sürümü sürüm sayfasından indirin.
+update-install = İndir ve kur
+update-open = Sürüm sayfasını aç
+update-downloading = Güncelleme indiriliyor…
+update-installing = Kuruluyor…
+update-changes = Yenilikler
+update-check = Güncellemeleri denetle
+update-checking = Güncellemeler denetleniyor…
+update-current = MusiQ güncel.
+update-error-network = Bağlanılamadı. İnternet bağlantınızı kontrol edin.
+update-error-disk = Güncelleme kaydedilemedi.
+update-error-checksum = İndirilen dosya bozuk. Yeniden deneyin.
+update-error-other = Güncelleme başarısız oldu.
+update-later = Sonra

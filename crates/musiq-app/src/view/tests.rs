@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use cpui::{Context, FrameOutput, Key, Offscreen, Shortcut, Ui};
 use musiq_core::api::{
     Command, Event, FAVORITES, Library, OutputDevice, PlaybackState, PlayerSnapshot, Playlist,
-    Repeat, Sleep, Track, TrackId,
+    Release, Repeat, Sleep, Track, TrackId, Update,
 };
 
 use super::shots::{all_folders, catalog, folders, library, player, state};
@@ -381,6 +381,84 @@ fn arrows_walk_through_the_theme_choices() {
     }
     window.key(Key::Right);
     assert_eq!(window.app.state.prefs.theme, ThemeMode::Dark);
+}
+
+/// The button of the new version's card, at the top of Settings.
+const UPDATE: (f32, f32) = (1150.0, 176.0);
+
+#[test]
+fn a_new_version_is_installed_from_the_settings() {
+    let mut window = Window::playing(PlaybackState::Paused);
+    window.click(SETTINGS);
+    let release = Arc::new(Release {
+        version: "9.0.0".into(),
+        notes: "## [9.0.0]\n- New".into(),
+        automatic: true,
+    });
+    window
+        .app
+        .state
+        .apply(Event::Update(Update::Available(release)), Instant::now());
+    window.app.state.update_dismissed = true;
+    window.frame();
+    window.acted();
+    window.click(UPDATE);
+    let sent = window.acted();
+    assert!(matches!(sent[..], [Command::InstallUpdate]), "{sent:?}");
+}
+
+#[test]
+fn a_new_version_is_offered_in_a_dialog_once() {
+    let mut window = Window::playing(PlaybackState::Paused);
+    let release = Arc::new(Release {
+        version: "9.0.0".into(),
+        notes: String::new(),
+        automatic: true,
+    });
+    window.app.state.apply(
+        Event::Update(Update::Available(release.clone())),
+        Instant::now(),
+    );
+    window.frame();
+    window.frame();
+    // The dialog owns the keyboard.
+    window.acted();
+    window.key(Key::Space);
+    assert!(window.acted().is_empty());
+    window.key(Key::Escape);
+    assert!(window.app.state.update_dismissed);
+    window
+        .app
+        .state
+        .apply(Event::Update(Update::Available(release)), Instant::now());
+    window.frame();
+    window.acted();
+    window.key(Key::Space);
+    assert!(matches!(window.acted()[..], [Command::Toggle]));
+}
+
+/// "Download and install" in the dialog of a one-line change list.
+const DIALOG_UPDATE: (f32, f32) = (793.0, 462.0);
+
+#[test]
+fn a_new_version_is_installed_from_the_dialog() {
+    let mut window = Window::playing(PlaybackState::Paused);
+    let release = Arc::new(Release {
+        version: "9.0.0".into(),
+        notes: "## [9.0.0]\n- New".into(),
+        automatic: true,
+    });
+    window
+        .app
+        .state
+        .apply(Event::Update(Update::Available(release)), Instant::now());
+    window.frame();
+    window.frame();
+    window.acted();
+    window.click(DIALOG_UPDATE);
+    assert!(matches!(window.acted()[..], [Command::InstallUpdate]));
+    // The dialog stays to show the download.
+    assert!(!window.app.state.update_dismissed);
 }
 
 #[test]

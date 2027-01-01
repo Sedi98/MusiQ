@@ -380,3 +380,21 @@ download-error-other = Downloaden is mislukt.
 download-found = Nummer gevonden. Je kunt de gegevens wijzigen voor het downloaden.
 download-not-updated = yt-dlp is niet bijgewerkt
 download-not-updated-description = De oude versie wordt nog gebruikt. Controleer je verbinding en probeer het opnieuw.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } is beschikbaar
+update-restarts = MusiQ sluit, installeert de update en opent opnieuw.
+update-manual = Download de nieuwe versie van de releasepagina.
+update-install = Downloaden en installeren
+update-open = Releasepagina openen
+update-downloading = Update downloaden…
+update-installing = Installeren…
+update-changes = Wat is er nieuw
+update-check = Controleren op updates
+update-checking = Controleren op updates…
+update-current = MusiQ is up-to-date.
+update-error-network = Geen verbinding. Controleer je internetverbinding.
+update-error-disk = De update kon niet worden opgeslagen.
+update-error-checksum = Het gedownloade bestand is beschadigd. Probeer het opnieuw.
+update-error-other = De update is mislukt.
+update-later = Later

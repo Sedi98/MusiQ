@@ -410,3 +410,21 @@ download-error-other = Не вдалося завантажити.
 download-found = Пісню знайдено. Перед завантаженням можна змінити її дані.
 download-not-updated = yt-dlp не оновлено
 download-not-updated-description = Використовується стара версія. Перевірте з’єднання з інтернетом і спробуйте ще раз.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = Доступна версія MusiQ { $version }
+update-restarts = MusiQ закриється, встановить оновлення та відкриється знову.
+update-manual = Завантажте нову версію зі сторінки випуску.
+update-install = Завантажити та встановити
+update-open = Відкрити сторінку випуску
+update-downloading = Завантаження оновлення…
+update-installing = Встановлення…
+update-changes = Що нового
+update-check = Перевірити оновлення
+update-checking = Перевірка оновлень…
+update-current = Встановлено найновішу версію MusiQ.
+update-error-network = Не вдалося з’єднатися. Перевірте з’єднання з інтернетом.
+update-error-disk = Не вдалося зберегти оновлення.
+update-error-checksum = Завантажений файл пошкоджено. Спробуйте ще раз.
+update-error-other = Не вдалося оновити.
+update-later = Пізніше

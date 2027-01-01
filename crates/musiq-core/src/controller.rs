@@ -946,6 +946,8 @@ impl<O: Output> Controller<O> {
             }
             Command::Download(request) => self.download(download::Task::Start(request)),
             Command::CancelDownload(id) => self.download(download::Task::Cancel(id)),
+            Command::CheckUpdate => self.download(download::Task::CheckUpdate),
+            Command::InstallUpdate => self.download(download::Task::InstallUpdate),
         }
     }
 

@@ -365,3 +365,21 @@ download-error-other = Unduhan gagal.
 download-found = Lagu ditemukan. Anda bisa mengubah datanya sebelum mengunduh.
 download-not-updated = yt-dlp tidak diperbarui
 download-not-updated-description = Versi lama tetap dipakai. Periksa koneksi internet lalu coba lagi.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } tersedia
+update-restarts = MusiQ akan ditutup, memasang pembaruan, lalu terbuka lagi.
+update-manual = Unduh versi baru dari halaman rilis.
+update-install = Unduh dan pasang
+update-open = Buka halaman rilis
+update-downloading = Mengunduh pembaruan…
+update-installing = Memasang…
+update-changes = Yang baru
+update-check = Periksa pembaruan
+update-checking = Memeriksa pembaruan…
+update-current = MusiQ sudah versi terbaru.
+update-error-network = Tidak dapat terhubung. Periksa koneksi internet Anda.
+update-error-disk = Pembaruan tidak dapat disimpan.
+update-error-checksum = Berkas yang diunduh rusak. Coba lagi.
+update-error-other = Pembaruan gagal.
+update-later = Nanti

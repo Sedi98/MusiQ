@@ -365,3 +365,21 @@ download-error-other = 下载失败。
 download-found = 已找到歌曲。下载前可以修改其信息。
 download-not-updated = yt-dlp 未更新
 download-not-updated-description = 仍在使用旧版本。请检查网络连接后重试。
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } 已发布
+update-restarts = MusiQ 将关闭、安装更新并重新打开。
+update-manual = 请从发布页面下载新版本。
+update-install = 下载并安装
+update-open = 打开发布页面
+update-downloading = 正在下载更新…
+update-installing = 正在安装…
+update-changes = 更新内容
+update-check = 检查更新
+update-checking = 正在检查更新…
+update-current = MusiQ 已是最新版本。
+update-error-network = 无法连接。请检查网络连接。
+update-error-disk = 无法保存更新。
+update-error-checksum = 下载的文件已损坏。请重试。
+update-error-other = 更新失败。
+update-later = 稍后

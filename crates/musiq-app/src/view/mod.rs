@@ -137,6 +137,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, out: &mut Vec<Command>) {
     playlists::dialogs(ui, state, out);
     tags::dialog(ui, state, out);
     menu::delete_dialog(ui, state, out);
+    settings::update_dialog(ui, state, out);
 
     // Space swallowed by a focused widget (search field, button) does not get here.
     if !state.menu_was_open {

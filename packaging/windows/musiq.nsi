@@ -2,6 +2,7 @@
 ; Build: pwsh packaging/windows/build.ps1
 Unicode true
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 
 !ifndef VERSION
   !error "VERSION is not set (build with build.ps1)"
@@ -42,7 +43,32 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; $1 = "update" when MusiQ runs the installer on itself (`/S /UPDATE`): it waits
+; for the app to exit, and starts it again at the end.
 Section "MusiQ"
+  StrCpy $1 ""
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $2
+  IfErrors installing
+  StrCpy $1 "update"
+  StrCpy $3 0
+waiting:
+  IfFileExists "$INSTDIR\musiq.exe" 0 installing
+  ; A running program cannot be opened for writing.
+  ClearErrors
+  FileOpen $4 "$INSTDIR\musiq.exe" a
+  IfErrors 0 closed
+  IntOp $3 $3 + 1
+  IntCmp $3 300 stuck
+  Sleep 100
+  Goto waiting
+stuck:
+  ; Nothing is changed.
+  Abort
+closed:
+  FileClose $4
+installing:
   SetOutPath "$INSTDIR"
   File "${BINARY}"
   File "..\..\LICENSE"
@@ -72,6 +98,9 @@ Section "MusiQ"
   !insertmacro OpenWith ".aif"
   !insertmacro OpenWith ".aiff"
   !insertmacro RefreshShell
+  StrCmp $1 "update" 0 done
+  Exec '"$INSTDIR\musiq.exe"'
+done:
 SectionEnd
 
 ; The library and settings are kept so a reinstall does not lose them.

@@ -380,3 +380,21 @@ download-error-other = Endirmə alınmadı.
 download-found = Mahnı tapıldı. Endirməzdən əvvəl məlumatları dəyişə bilərsiniz.
 download-not-updated = yt-dlp yenilənmədi
 download-not-updated-description = Köhnə versiya istifadə olunur. İnternet bağlantısını yoxlayıb yenidən cəhd edin.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } hazırdır
+update-restarts = MusiQ bağlanacaq, güncəlləməni quraşdırıb yenidən açılacaq.
+update-manual = Yeni versiyanı buraxılış səhifəsindən yükləyin.
+update-install = Yüklə və quraşdır
+update-open = Buraxılış səhifəsini aç
+update-downloading = Güncəlləmə yüklənir…
+update-installing = Quraşdırılır…
+update-changes = Yeniliklər
+update-check = Güncəlləməni yoxla
+update-checking = Güncəlləmə yoxlanılır…
+update-current = MusiQ ən son versiyadadır.
+update-error-network = Qoşulmaq alınmadı. İnternet bağlantısını yoxlayın.
+update-error-disk = Güncəlləməni yadda saxlamaq alınmadı.
+update-error-checksum = Yüklənən fayl zədələnib. Yenidən cəhd edin.
+update-error-other = Güncəlləmə alınmadı.
+update-later = Sonra

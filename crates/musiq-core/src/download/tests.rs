@@ -49,6 +49,8 @@ fn a_missing_program_fails_and_the_entry_can_be_removed() {
         running: None,
         resolving: None,
         installing: None,
+        updating: None,
+        release: None,
         stopping: Vec::new(),
     };
     manager.handle(Task::Start(request("https://example.com", dir.clone())));

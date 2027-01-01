@@ -381,3 +381,21 @@ download-error-other = The download failed.
 download-found = Song found. You can change its details before downloading.
 download-not-updated = yt-dlp was not updated
 download-not-updated-description = The old version is still used. Check your internet connection and try again.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } is available
+update-restarts = MusiQ closes, installs the update and opens again.
+update-manual = Download the new version from the release page.
+update-install = Download and install
+update-open = Open release page
+update-downloading = Downloading the update…
+update-installing = Installing…
+update-changes = What's new
+update-check = Check for updates
+update-checking = Checking for updates…
+update-current = MusiQ is up to date.
+update-error-network = Could not connect. Check your internet connection.
+update-error-disk = The update could not be saved.
+update-error-checksum = The downloaded file is damaged. Try again.
+update-error-other = The update failed.
+update-later = Later

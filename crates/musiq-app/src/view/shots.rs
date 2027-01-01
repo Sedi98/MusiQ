@@ -584,6 +584,41 @@ fn shots() {
         s.open_section(Page::Settings);
         save(&dir, name, theme, size, s);
     }
+    for (name, theme, size) in [
+        ("update-light", theme::light(), size),
+        ("update-dark", theme::dark(), size),
+        ("update-min", theme::light(), min),
+        ("update-long", theme::light(), min),
+    ] {
+        let mut s = browse();
+        // The card in Settings; in the others, the dialog over another page.
+        s.update_dismissed = name == "update-light";
+        s.open_section(if s.update_dismissed {
+            Page::Settings
+        } else {
+            Page::Home
+        });
+        let release = musiq_core::api::Release {
+            version: "0.4.0".into(),
+            notes:
+                "## [0.4.0]\n\n### Added\n- MusiQ can update itself from the Settings page, and \
+                    shows what changed in every version newer than yours before it does.\n\n\
+                    ### Fixed\n- A folder scan no longer shows as finished too early."
+                    .into(),
+            automatic: true,
+        };
+        let mut release = release;
+        if name == "update-long" {
+            release
+                .notes
+                .push_str(&"\n- Another change in this version.".repeat(25));
+        }
+        s.apply(
+            Event::Update(musiq_core::api::Update::Available(release.into())),
+            Instant::now(),
+        );
+        save(&dir, name, theme, size, s);
+    }
     for (suffix, theme, size) in [("light", theme::light(), size), ("min", theme::dark(), min)] {
         let mut s = full(vec![player(PlaybackState::Playing, Repeat::Off, false)]);
         let ids = [1248, 3, 4, 3, 5].map(TrackId);

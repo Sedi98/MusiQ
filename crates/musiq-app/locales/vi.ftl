@@ -365,3 +365,21 @@ download-error-other = Tải xuống thất bại.
 download-found = Đã tìm thấy bài hát. Bạn có thể sửa thông tin trước khi tải.
 download-not-updated = Chưa cập nhật được yt-dlp
 download-not-updated-description = Vẫn dùng phiên bản cũ. Hãy kiểm tra mạng rồi thử lại.
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = Đã có MusiQ { $version }
+update-restarts = MusiQ sẽ đóng, cài bản cập nhật rồi mở lại.
+update-manual = Tải phiên bản mới từ trang phát hành.
+update-install = Tải về và cài đặt
+update-open = Mở trang phát hành
+update-downloading = Đang tải bản cập nhật…
+update-installing = Đang cài đặt…
+update-changes = Có gì mới
+update-check = Kiểm tra cập nhật
+update-checking = Đang kiểm tra cập nhật…
+update-current = MusiQ đã là phiên bản mới nhất.
+update-error-network = Không thể kết nối. Hãy kiểm tra kết nối internet.
+update-error-disk = Không thể lưu bản cập nhật.
+update-error-checksum = Tệp tải về bị hỏng. Hãy thử lại.
+update-error-other = Cập nhật thất bại.
+update-later = Để sau

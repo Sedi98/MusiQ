@@ -1,10 +1,11 @@
-//! Downloading music from a link with `yt-dlp`. This thread owns the list of
-//! downloads; looking a link up, installing the program and downloading run on
-//! their own threads, so one does not wait for another.
+//! Downloading music from a link with `yt-dlp`, and MusiQ's own updates. This thread
+//! owns the list of downloads; looking a link up, installing the program, downloading
+//! and updating run on their own threads, so one does not wait for another.
 
 mod files;
 mod install;
 mod process;
+mod update;
 mod ytdlp;
 
 use std::collections::VecDeque;
@@ -18,7 +19,8 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::api::{
-    Download, DownloadError, DownloadRequest, DownloadState, Downloader, Event, Preview,
+    Download, DownloadError, DownloadRequest, DownloadState, Downloader, Event, Preview, Release,
+    Update,
 };
 use crate::controller::Msg;
 use process::Failure;
@@ -39,6 +41,10 @@ pub(crate) enum Task {
     /// Stops and removes; also removes a failed one.
     Cancel(u64),
     Installed(Result<PathBuf, DownloadError>),
+    CheckUpdate,
+    InstallUpdate,
+    /// From the worker of one of the two above.
+    Updated(Update),
     Resolved {
         request: u64,
         result: Result<Preview, DownloadError>,
@@ -88,6 +94,10 @@ struct Manager {
     running: Option<(u64, Job)>,
     resolving: Option<Job>,
     installing: Option<Job>,
+    /// Checking for a new version of MusiQ, or downloading it.
+    updating: Option<Job>,
+    /// The newer version last found.
+    release: Option<Arc<Release>>,
     /// Cancelled workers that have not exited yet.
     stopping: Vec<JoinHandle<()>>,
 }
@@ -114,6 +124,8 @@ pub(crate) fn run(
         running: None,
         resolving: None,
         installing: None,
+        updating: None,
+        release: None,
         stopping: Vec::new(),
     };
     while let Ok(task) = tasks.recv() {
@@ -162,6 +174,15 @@ impl Manager {
                         }
                     }
                 }
+            }
+            Task::CheckUpdate => self.check_update(),
+            Task::InstallUpdate => self.install_update(),
+            Task::Updated(state) => {
+                self.updating = None;
+                if let Update::Available(release) = &state {
+                    self.release = Some(release.clone());
+                }
+                self.emit(Event::Update(state));
             }
             Task::Resolve { request, url } => self.resolve(request, url),
             Task::Resolved { request, result } => {
@@ -255,6 +276,46 @@ impl Manager {
         self.report_tool();
     }
 
+    fn check_update(&mut self) {
+        if self.updating.is_some() {
+            return;
+        }
+        let (dir, own) = (self.staging.join("update"), self.own.clone());
+        self.updating = Some(Job::spawn(move |cancel| {
+            let state = match update::check(&dir, cancel) {
+                Ok(Some(release)) => Update::Available(Arc::new(release)),
+                Ok(None) => Update::Current,
+                Err(error) => Update::Failed {
+                    release: None,
+                    error,
+                },
+            };
+            let _ = own.send(Task::Updated(state));
+        }));
+        self.emit(Event::Update(Update::Checking));
+    }
+
+    fn install_update(&mut self) {
+        if self.updating.is_some() {
+            return;
+        }
+        let Some(release) = self.release.clone().filter(|release| release.automatic) else {
+            return;
+        };
+        let (dir, own) = (self.staging.join("update"), self.own.clone());
+        self.emit(Event::Update(Update::Downloading(release.clone())));
+        self.updating = Some(Job::spawn(move |cancel| {
+            let state = match update::download(&release, &dir, cancel) {
+                Ok(restart) => Update::Ready(release, restart),
+                Err(error) => Update::Failed {
+                    release: Some(release),
+                    error,
+                },
+            };
+            let _ = own.send(Task::Updated(state));
+        }));
+    }
+
     fn resolving_now(&self) -> bool {
         self.resolving
             .as_ref()
@@ -322,6 +383,7 @@ impl Manager {
             self.running.take().map(|(_, job)| job),
             self.resolving.take(),
             self.installing.take(),
+            self.updating.take(),
         ];
         for job in jobs.into_iter().flatten() {
             job.cancel();

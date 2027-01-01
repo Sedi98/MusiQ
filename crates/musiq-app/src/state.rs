@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use cpui::Bitmap;
 use musiq_core::api::{
     Command, Details, Downloader, Event, FAVORITES, Folder, FolderStatus, Library, OutputDevice,
-    PlaybackState, PlayerError, PlayerSnapshot, Playlist, Track, TrackId,
+    PlaybackState, PlayerError, PlayerSnapshot, Playlist, Track, TrackId, Update,
 };
 
 use crate::i18n::{message, t};
@@ -266,6 +266,12 @@ pub struct State {
     pub backdrop: Backdrop,
     pub prefs: Prefs,
     pub link: Link,
+    /// `None` = not checked in this run.
+    pub update: Option<Update>,
+    /// The new version's dialog is open.
+    pub update_opened: bool,
+    /// It has been closed: not shown again in this run.
+    pub update_dismissed: bool,
     /// Animation is disabled in the OS.
     pub reduced_motion: bool,
     /// Equalizer time; advances only while playing.
@@ -332,6 +338,9 @@ impl Default for State {
             backdrop: Backdrop::default(),
             prefs: Prefs::default(),
             link: Link::default(),
+            update: None,
+            update_opened: false,
+            update_dismissed: false,
             reduced_motion: false,
             beat: 0.0,
             unmuted: 0.0,
@@ -386,6 +395,7 @@ impl State {
             }
             Event::Resolved { request, result } => self.link.resolved(request, result),
             Event::Downloads(downloads) => self.link.downloads = downloads,
+            Event::Update(update) => self.update = Some(update),
             Event::Queue { tracks, current } => self.queue = (tracks, current),
             Event::Playlists(lists) => self.playlists = lists,
             Event::MostPlayed(top) => self.most_played = top,

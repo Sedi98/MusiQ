@@ -474,7 +474,9 @@ Opened from the bottom of the sidebar. Works with an empty library too.
 - Keyboard shortcuts: a list (§20).
 - Crossfade: Off / 3 / 6 / 9 / 12 s, default "Off". Only when a track ends by itself; `Command::SetCrossfade` is sent at startup and on change.
 - Library: folder and track count, "Manage folders" (§17).
-- About: version.
+- About: version and "Check for updates" (the result is its note: checking, up to date, or the error).
+- A newer version found at startup (or by the button): a dialog over any page, once per run, with the changes, "Later" and "Download and install" / "Open release page". It waits while the window is mini or another dialog is open.
+- A newer version: also a card at the top with "MusiQ x.y.z is available", "Download and install" (or "Open release page" for a copy that cannot update itself) and "What's new" from the changelog. While downloading and installing there is no button; after a failure it returns.
 
 ### Actions
 - A change applies immediately and is stored; there is no separate "Save".
@@ -483,7 +485,8 @@ Opened from the bottom of the sidebar. Works with an empty library too.
 - If the file is missing or unreadable: System, animation on, gapless on, no crossfade, no ReplayGain, audio output system default, equalizer off.
 
 ### `Command` / `Event`
-- None. UI settings are in the `config/MusiQ/ui.conf` file (separate from core's files).
+- `Command::CheckUpdate` (at startup, and the button), `Command::InstallUpdate`; `Event::Update`.
+- UI settings are in the `config/MusiQ/ui.conf` file (separate from core's files).
 
 ## 20. Keyboard shortcuts and resuming where you left off
 

@@ -380,3 +380,21 @@ download-error-other = डाउनलोड विफल रहा।
 download-found = गाना मिल गया। डाउनलोड से पहले उसकी जानकारी बदल सकते हैं।
 download-not-updated = yt-dlp अपडेट नहीं हुआ
 download-not-updated-description = पुराना संस्करण ही इस्तेमाल हो रहा है। इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।
+
+## Updates of MusiQ, on the Settings page. $version is a number such as 0.4.0.
+update-available = MusiQ { $version } उपलब्ध है
+update-restarts = MusiQ बंद होगा, अपडेट इंस्टॉल करेगा और फिर खुलेगा।
+update-manual = नया संस्करण रिलीज़ पेज से डाउनलोड करें।
+update-install = डाउनलोड और इंस्टॉल करें
+update-open = रिलीज़ पेज खोलें
+update-downloading = अपडेट डाउनलोड हो रहा है…
+update-installing = इंस्टॉल हो रहा है…
+update-changes = नया क्या है
+update-check = अपडेट जाँचें
+update-checking = अपडेट जाँचे जा रहे हैं…
+update-current = MusiQ अप टू डेट है।
+update-error-network = कनेक्ट नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें।
+update-error-disk = अपडेट सहेजा नहीं जा सका।
+update-error-checksum = डाउनलोड की गई फ़ाइल खराब है। फिर से कोशिश करें।
+update-error-other = अपडेट विफल रहा।
+update-later = बाद में

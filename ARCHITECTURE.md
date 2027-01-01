@@ -77,6 +77,8 @@ pub enum Command {
     SetOutputDevice(Option<String>),                     // None = system default
     ListOutputDevices,
     SetEqualizer(Option<[i8; 10]>),                      // dB for EQ_BANDS; None = off
+    CheckUpdate,                                         // replies: Event::Update
+    InstallUpdate,                                       // downloads and verifies the new release
 }
 
 pub enum Repeat { Off, All, One }
@@ -106,6 +108,7 @@ pub enum Event {
     MostPlayed(Arc<[(TrackId, u32)]>),                   // (track, count), most to least
     RecentlyPlayed(Arc<[TrackId]>),                      // last listened first
     Error(PlayerError),
+    Update(Update),                                      // new version of MusiQ: state of the update
 }
 ```
 
@@ -187,7 +190,9 @@ Rules that complete the table (`controller.rs`):
 - While the device is not working, `Next` / `Prev` stays `Paused` and defers loading until `Toggle`, `Seek` only changes the position, and `PlayFrom` tries to reopen the device.
 - Every decoder task has a `job` number and every stream a `stream` number: replies and errors with an old number are ignored.
 
-**Downloads** (`download/`, `musiq-downloads` thread): the only part that uses the network, and only on a command of the user. `yt-dlp` is the file in `<data>/bin` (installed from the GitHub release with the system `curl`, SHA-256 checked against the same release) or else one on `PATH`. It gets `--ignore-config --no-playlist`, `--` before the URL, and a format list that needs no `ffmpeg` (M4A over plain HTTP, or MP3): joined HLS AAC is a broken file. Each file is written to `<cache>/downloads/<id>`, checked (a file much shorter than announced is refused), tagged, copied next to its target as `.musiq-tmp` and renamed. Cancel and exit kill the whole process tree.
+**Downloads** (`download/`, `musiq-downloads` thread): with the updates below, the only part that uses the network, and only on a command of the user (the update check at startup is the exception). `yt-dlp` is the file in `<data>/bin` (installed from the GitHub release with the system `curl`, SHA-256 checked against the same release) or else one on `PATH`. It gets `--ignore-config --no-playlist`, `--` before the URL, and a format list that needs no `ffmpeg` (M4A over plain HTTP, or MP3): joined HLS AAC is a broken file. Each file is written to `<cache>/downloads/<id>`, checked (a file much shorter than announced is refused), tagged, copied next to its target as `.musiq-tmp` and renamed. Cancel and exit kill the whole process tree.
+
+**Updates of MusiQ** (`download/update.rs`, same thread): `CheckUpdate` is sent at startup and by the button in Settings; a newer version is offered in a dialog, and a failed check is silent. The latest tag comes from where `releases/latest` redirects to, the notes are the sections of that tag's `CHANGELOG.md` newer than the running version. `InstallUpdate` downloads the file and checks it against the release's `SHA256SUMS.txt`. Only a copy with `uninstall.exe` next to it (Windows installer) and an AppImage update themselves; the others open the release page. On `Update::Ready` the UI starts the installer (`/S /UPDATE`, which waits for the executable to be free and starts it again) or, for the already replaced AppImage, a shell that waits for the process to end, and then quits as usual.
 
 ## 4. Threads
 

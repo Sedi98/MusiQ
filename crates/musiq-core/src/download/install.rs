@@ -49,13 +49,7 @@ pub(crate) fn install(dir: &Path, cancel: &AtomicBool) -> Result<PathBuf, Downlo
     fs::create_dir_all(dir).map_err(disk)?;
 
     // Both files must come from the same release.
-    let mut latest = curl();
-    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
-    latest.args(["-I", "-o", null, "-w", "%{url_effective}"]);
-    latest.arg(format!("{RELEASES}/latest"));
-    let mut url = String::new();
-    process::run(latest, cancel, |line| url = line.to_owned()).map_err(network)?;
-    let (_, tag) = url.split_once("/tag/").ok_or(DownloadError::Network)?;
+    let tag = latest_tag(RELEASES, cancel)?;
     let base = format!("{RELEASES}/download/{tag}");
 
     let program = dir.join(format!("{PROGRAM}.new"));
@@ -78,7 +72,19 @@ pub(crate) fn install(dir: &Path, cancel: &AtomicBool) -> Result<PathBuf, Downlo
     result
 }
 
-fn fetch(url: &str, to: &Path, cancel: &AtomicBool) -> Result<(), DownloadError> {
+/// The tag of the newest release, from where `releases/latest` redirects to.
+pub(super) fn latest_tag(releases: &str, cancel: &AtomicBool) -> Result<String, DownloadError> {
+    let mut latest = curl();
+    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    latest.args(["-I", "-o", null, "-w", "%{url_effective}"]);
+    latest.arg(format!("{releases}/latest"));
+    let mut url = String::new();
+    process::run(latest, cancel, |line| url = line.to_owned()).map_err(network)?;
+    let (_, tag) = url.split_once("/tag/").ok_or(DownloadError::Network)?;
+    Ok(tag.to_owned())
+}
+
+pub(super) fn fetch(url: &str, to: &Path, cancel: &AtomicBool) -> Result<(), DownloadError> {
     let mut command = curl();
     command.arg("-o").arg(to).arg(url);
     process::run(command, cancel, |_| {}).map_err(network)
@@ -104,27 +110,27 @@ fn disk(error: io::Error) -> DownloadError {
 }
 
 /// The hex digest of `name` in a `sha256sum` list.
-fn expected(list: &str, name: &str) -> Option<String> {
+pub(super) fn expected(list: &str, name: &str) -> Option<String> {
     list.lines().find_map(|line| {
         let (digest, file) = line.split_once(' ')?;
         (file.trim_start_matches([' ', '*']) == name).then(|| digest.to_ascii_lowercase())
     })
 }
 
-fn sha256(path: &Path) -> io::Result<String> {
+pub(super) fn sha256(path: &Path) -> io::Result<String> {
     let mut hash = Sha256::new();
     io::copy(&mut File::open(path)?, &mut hash)?;
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 #[cfg(unix)]
-fn executable(path: &Path) -> io::Result<()> {
+pub(super) fn executable(path: &Path) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(0o755))
 }
 
 #[cfg(not(unix))]
-fn executable(_: &Path) -> io::Result<()> {
+pub(super) fn executable(_: &Path) -> io::Result<()> {
     Ok(())
 }
 

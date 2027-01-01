@@ -30,7 +30,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, glass: &Glass, out: &mut Vec<Com
             }
             // Also opens with an empty library.
             if !searching && state.detail.is_none() && state.page == Page::Settings {
-                settings::draw(ui, state);
+                settings::draw(ui, state, out);
                 return;
             }
             if !searching && state.detail.is_none() && state.page == Page::Playlists {
