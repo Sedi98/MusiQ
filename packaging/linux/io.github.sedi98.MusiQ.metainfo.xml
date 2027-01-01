@@ -13,6 +13,7 @@
   <url type="bugtracker">https://github.com/Sedi98/MusiQ/issues</url>
   <provides><binary>musiq</binary></provides>
   <releases>
+    <release version="0.4.0" date="2027-01-01"/>
     <release version="0.3.0" date="2026-12-31"/>
     <release version="0.2.0" date="2026-12-31"/>
     <release version="0.1.0" date="2026-12-30"/>

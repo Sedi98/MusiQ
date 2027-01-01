@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Added
+- MusiQ tells you when a new version is out, in a dialog and in Settings, with what changed. A copy installed with the Windows installer, and the Linux AppImage, download and install it with one click; other packages link to the release page.
+
 ### Fixed
 - A folder scan no longer shows as finished for a moment before all its songs are in the library.
 

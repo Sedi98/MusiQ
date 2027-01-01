@@ -6,7 +6,7 @@
 **MusiQ plays your music in about 30 MB of RAM** (measured on Windows, see [Memory use](#memory-use)).
 
 MusiQ is a music player for the files you already have. Point it at your music folders and it builds a
-library from them. Playback works offline; only downloading from a link uses the network. It runs on
+library from them. Playback works offline; only downloading from a link and checking for updates (at startup) use the network. It runs on
 Windows, macOS and Linux.
 
 It is written in Rust with [CPUI](https://github.com/DEEIX-AI/cpui), which draws the interface on the
@@ -14,7 +14,7 @@ CPU.
 
 ![MusiQ](docs/screenshot.png)
 
-> Status: 0.3.0. Developed and tested on Windows. The test suite runs on all three systems in CI, but
+> Status: 0.4.0. Developed and tested on Windows. The test suite runs on all three systems in CI, but
 > the macOS app and the Linux packages have had little or no use on real desktops. Please report what
 > breaks.
 
